@@ -111,6 +111,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   documentation) is now written in English.
 
 ### Fixed
+- The web port variable is now `AUDIO_WEB_PORT` (was `WEB_PORT`): under the
+  central compose the variables are shared and ct2iep-amp's `WEB_PORT=8081`
+  made audio-web try to bind 8081 ("port is already allocated"). Rename it in
+  your `.env` if you had changed it; the default is still 8080.
 - **Gate never closed again once open**: its hysteresis threshold (`ht`) is
   relative to the open threshold, and the factory chain had −56 dB, so it only
   closed below −106 dBFS and let fans and power supplies through in the pauses.

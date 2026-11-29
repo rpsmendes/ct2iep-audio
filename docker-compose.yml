@@ -52,4 +52,4 @@ services:
       - ./config:/config:ro
       - ./data:/data
     ports:
-      - "${WEB_PORT:-8080}:8080"
+      - "${AUDIO_WEB_PORT:-8080}:8080"
