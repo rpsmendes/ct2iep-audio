@@ -177,6 +177,7 @@ function handle(m) {
       UI.hooks.param.forEach(f => f(b, m.symbol, m.value));
       break;
     }
+    case "preset": if (UI.chain) { UI.chain.preset = m.preset; syncPreset(); } break;
     case "bypass": { const b = blockById(m.block); if (b) b.bypass = m.value; renderStrip(); if (UI.selected === m.block) renderPanel(); UI.hooks.param.forEach(f => f(b)); break; }
     case "chain_bypass": UI.chain.chain_bypass = m.value; renderStrip(); UI.hooks.param.forEach(f => f(null)); break;
     case "meters": updateMeters(m.values); UI.hooks.meters.forEach(f => f(m.values)); break;
@@ -195,7 +196,9 @@ function setStatus(on, text) {
 function chainSummary() {
   if (!UI.chain) return;
   const n = UI.chain.blocks.length, on = UI.chain.blocks.filter(b => !b.bypass).length;
-  $("#chainSub").textContent = UI.chain.chain_bypass ? `A/B: all ${n} blocks out of the path` : `${on} of ${n} blocks on`;
+  const pr = UI.chain.preset;
+  const from = pr ? `${pr.name}${pr.modified ? " (modified)" : ""} · ` : "";
+  $("#chainSub").textContent = from + (UI.chain.chain_bypass ? `A/B: all ${n} blocks out of the path` : `${on} of ${n} blocks on`);
   $("#abChip").hidden = !UI.chain.chain_bypass;
 }
 
@@ -206,6 +209,19 @@ function applyChain(v) {
   setStatus(v.online, v.online ? "engine running" : "audio engine stopped");
   renderStrip(); renderPanel();
   UI.hooks.chain.forEach(f => f(v));
+  syncPreset();
+}
+// Shows the preset the chain came from (kept by the server across reloads).
+// The selector follows it only when it changes, so browsing the list is not undone.
+let shownPreset = null;
+function syncPreset() {
+  const pr = UI.chain?.preset, key = pr ? pr.key : "";
+  chainSummary();
+  const sel = $("#presetSel");
+  sel.classList.toggle("modified", !!pr?.modified);
+  sel.title = pr ? `Current chain: ${pr.name}${pr.modified ? " (modified since it was loaded)" : ""}` : "";
+  if (key === shownPreset || ![...sel.options].some(o => o.value === key)) return;
+  shownPreset = key; sel.value = key; presetInfo();
 }
 async function loadChain() {
   applyChain(await api("GET", "/api/chain"));
@@ -396,6 +412,7 @@ async function loadPresets() {
   group("Saved", r.presets.map(n => ["u:" + n, n]));
   if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
   presetInfo();
+  syncPreset();
 }
 function presetInfo() {
   const v = $("#presetSel").value, box = $("#presetInfo");
@@ -420,7 +437,7 @@ $("#presetSave").onclick = async () => {
   const v = $("#presetSel").value;
   const suggest = v.startsWith("u:") ? v.slice(2) : v.startsWith("b:") ? (PRESETS.builtin.find(p => "b:" + p.slug === v)?.name || "") + " mine" : "";
   const n = prompt("Preset name (e.g. SSB DX, SSB ragchew):", suggest); if (!n) return;
-  try { await api("POST", "/api/presets", { name: n }); await loadPresets(); $("#presetSel").value = "u:" + n; presetInfo(); toast(`Saved "${n}" (order, blocks and values)`); }
+  try { await api("POST", "/api/presets", { name: n }); await loadPresets(); toast(`Saved "${n}" (order, blocks and values)`); }
   catch (e) { toast(e.message, 4000, true); }
 };
 $("#presetDel").onclick = async () => {

@@ -318,3 +318,4 @@ code { font-family: var(--mono); font-size: 12px; }
 .box-right button, .box-right select { color: var(--text); }
 .badge.unusable { color: var(--warn); border-color: rgba(242, 201, 76, .4); }
 .pkg-usable { color: var(--ok); }
+#presetSel.modified { font-style: italic; }

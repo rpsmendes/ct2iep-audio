@@ -207,8 +207,13 @@ def normalize_state(app, saved):
             continue
         seen.add(b["id"])
         blocks.append(normalize_block(app, b))
-    return {"version": STATE_VERSION, "chain_bypass": bool(saved.get("chain_bypass", False)),
-            "blocks": blocks}
+    out = {"version": STATE_VERSION, "chain_bypass": bool(saved.get("chain_bypass", False)),
+           "blocks": blocks}
+    pr = saved.get("preset")
+    if isinstance(pr, dict) and pr.get("name"):
+        out["preset"] = {"key": str(pr.get("key", "")), "name": str(pr["name"]),
+                         "modified": bool(pr.get("modified", False))}
+    return out
 
 
 def find_block(app, bid):
@@ -308,6 +313,7 @@ def chain_view(app):
             "levels": dict(app["rt"]["levels"], available=bool(app["engine"].trims) or not app["engine"].online,
                            min_db=TRIM_MIN_DB, max_db=TRIM_MAX_DB),
             "io": {"inputs": f.inputs, "outputs": f.outputs}, "tone": tone_view(app),
+            "preset": st.get("preset"),
             "blocks": [block_view(app, b) for b in st["blocks"]]}
 
 
@@ -739,6 +745,21 @@ async def chain_changed(app):
     await broadcast(app, {"type": "chain", "chain": chain_view(app)})
 
 
+# The preset the chain came from ("b:<slug>" built-in, "u:<name>" saved, "" for
+# the factory chain) is kept in the state, so the UI shows it again after a
+# reload; any change to blocks, order or values marks it "modified".
+def set_preset(app, key, name):
+    app["rt"]["state"]["preset"] = {"key": key, "name": name, "modified": False}
+
+
+async def mark_modified(app):
+    pr = app["rt"]["state"].get("preset")
+    if pr and not pr["modified"]:
+        pr["modified"] = True
+        schedule_save(app)
+        await broadcast(app, {"type": "preset", "preset": pr})
+
+
 async def op_param(app, bid, sym, value, origin=None):
     b = find_block(app, bid)
     v = clamp(b, sym, value)
@@ -749,6 +770,7 @@ async def op_param(app, bid, sym, value, origin=None):
         await eng.cmd(set_cmd(b, i, sym, v))
     schedule_save(app)
     await broadcast(app, {"type": "param", "block": bid, "symbol": sym, "value": v}, exclude=origin)
+    await mark_modified(app)
 
 
 async def op_levels(app, m):
@@ -816,6 +838,8 @@ async def op_bypass(app, bid, value):
         if app["engine"].online:
             await app["engine"].sync()
     schedule_save(app)
+    if bid is not None:
+        await mark_modified(app)
 
 
 async def op_move(app, order):
@@ -828,6 +852,7 @@ async def op_move(app, order):
         if app["engine"].online:
             await app["engine"].rewire()
     await chain_changed(app)
+    await mark_modified(app)
 
 
 async def op_add(app, uri, at=None):
@@ -844,6 +869,7 @@ async def op_add(app, uri, at=None):
         if eng.online:
             await eng.sync()
     await chain_changed(app)
+    await mark_modified(app)
     return b["id"]
 
 
@@ -856,12 +882,18 @@ async def op_remove(app, bid):
         if eng.online:
             await eng.sync()
     await chain_changed(app)
+    await mark_modified(app)
 
 
-async def op_apply_state(app, new_state):
-    """Applies a full state (preset, reset). Only reloads the plugins that change."""
+async def op_apply_state(app, new_state, preset=None):
+    """Applies a full state (preset, reset). Only reloads the plugins that change.
+    preset: (key, name) of where the state came from; None keeps the current one."""
     async with app["rt"]["oplock"]:
         new = normalize_state(app, new_state)
+        if preset:
+            new["preset"] = {"key": preset[0], "name": preset[1], "modified": False}
+        elif app["rt"]["state"].get("preset"):
+            new["preset"] = app["rt"]["state"]["preset"]
         eng: Engine = app["engine"]
         old = {b["id"]: b["uri"] for b in app["rt"]["state"]["blocks"]}
         newmap = {b["id"]: b["uri"] for b in new["blocks"]}
@@ -1104,7 +1136,10 @@ async def h_reset(request):
                 b["bypass"] = spec["bypass"] if spec else False
     else:
         st = {"version": STATE_VERSION, "chain_bypass": False, "blocks": app["factory"].blocks()}
+        await op_apply_state(app, st, ("", "Factory chain"))
+        return web.json_response({"ok": True})
     await op_apply_state(app, st)
+    await mark_modified(app)
     return web.json_response({"ok": True})
 
 
@@ -1159,7 +1194,7 @@ async def h_builtin_load(request):
     slug = request.match_info["slug"]
     for p in request.app["builtin"]:
         if p["slug"] == slug:
-            await op_apply_state(request.app, copy.deepcopy(p["state"]))
+            await op_apply_state(request.app, copy.deepcopy(p["state"]), ("b:" + slug, p["name"]))
             return web.json_response({"ok": True})
     return err("preset does not exist", 404)
 
@@ -1169,7 +1204,10 @@ async def h_preset_save(request):
     name = str(body.get("name", "")).strip()
     if not SAFE_NAME.match(name):
         return err("invalid name")
-    (presets_dir() / f"{name}.json").write_text(json.dumps(request.app["rt"]["state"], indent=1))
+    data = {k: v for k, v in request.app["rt"]["state"].items() if k != "preset"}
+    (presets_dir() / f"{name}.json").write_text(json.dumps(data, indent=1))
+    set_preset(request.app, "u:" + name, name)
+    await chain_changed(request.app)
     return web.json_response({"ok": True})
 
 
@@ -1178,7 +1216,7 @@ async def h_preset_load(request):
     f = presets_dir() / f"{name}.json"
     if not SAFE_NAME.match(name) or not f.exists():
         return err("preset does not exist", 404)
-    await op_apply_state(request.app, json.loads(f.read_text()))
+    await op_apply_state(request.app, json.loads(f.read_text()), ("u:" + name, name))
     return web.json_response({"ok": True})
 
 

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- The chain remembers the preset it came from: after leaving and reopening
+  the app (or a restart) the preset list shows it again instead of
+  "— preset —", and the header shows "(modified)" once blocks, order or
+  values change. Saved in `data/state.json`; not part of saved presets.
 - **Noise suppression (RNNoise)**: werman/noise-suppression-for-voice LV2
   (mono) built in a separate Docker stage (pinned commit; the image is still
   built if this step fails). Added to the Broadcast SSB presets after the
