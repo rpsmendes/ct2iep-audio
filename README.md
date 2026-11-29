@@ -210,11 +210,10 @@ ct2iep-station, port 7080).
   low-priority process), so it is exact for every filter type and mode. Works
   with LSP, Calf and x42 EQs; plugins that cannot be measured show a note.
 - **Presets**: *Save as…* stores the complete chain: order, blocks and values
-  The app remembers which preset the chain came from (in `data/state.json`):
-  after a reload or a restart the preset list shows it again, and the header
-  says "(modified)" once a block, the order or a value has changed since it
-  was loaded.
-  (e.g. "SSB DX", "SSB ragchew"). Older presets still load. The list also has
+  (e.g. "SSB DX", "SSB ragchew"). Older presets still load. The app remembers
+  which preset the chain came from (in `data/state.json`): after a reload or a
+  restart the list shows it again, and the header says "(modified)" once a
+  block, the order or a value has changed since it was loaded. The list also has
   **built-in presets** (read-only; load one, adjust it and save your own copy),
   each with a description and the matching radio settings:
 
