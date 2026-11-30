@@ -236,19 +236,23 @@ ct2iep-station, port 7080).
   bandwidth). The chain: 48 dB/oct high-pass → gate (−40 dB in the pauses) →
   phase rotator (x42, 120°, makes the voice peaks symmetric) → look-ahead
   leveler (AGC) → EQ → bass enhancer → 4-band compressor (160 / 800 /
-  2400 Hz) → exciter (low amount) → de-esser → steep low-pass → look-ahead
+  2400 Hz) → exciter (Punch only) → de-esser → steep low-pass → look-ahead
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
   | Preset | Character | Bass |
   |---|---|---|
-  | Broadcast Deep | big, round voice; mud (300 Hz) and box (600 Hz) cut | shelf at 80 Hz + harmonics, slow bass band |
+  | Broadcast Deep | deep and clean: 200 / 400 Hz cut, presence 2–3 kHz up | 63–125 Hz (bass band makeup) + light harmonics |
   | Broadcast Punch | forward and dense, cuts through the band | tight bump at 120 Hz, high-pass 20 Hz higher, faster bands |
-  | Broadcast Warm | soft, relaxed, lightest compression | wide shelf at 130 Hz + light harmonics |
+  | Broadcast Warm | soft, relaxed, lightest compression | moderate 80–125 Hz, 200–400 Hz cut |
 
-  Measured on a test voice: peak to loud-speech RMS from 17 dB (raw) to
-  12–14 dB, i.e. 3–5 dB more talk power at the same peak power; the limiter
-  works ~2 % of the time, out-of-band energy −45 to −55 dB.
+  Deep and Warm are tuned for the **FDUCE SL40X at ~4 cm**: its published
+  response (+5.5 dB at 100 Hz) plus the proximity effect give about +15 dB at
+  100 Hz and +9 dB at 200 Hz on the mic signal, which is where the "mud" comes
+  from, so they cut 200 and 400 Hz and lift 2–3 kHz. Further from the mic:
+  raise *Makeup <160 Hz* of the multiband for more bass. On the test voice:
+  peak to loud-speech RMS 13–14 dB, limiter active <2 % of the time,
+  out-of-band energy −45 to −55 dB.
 
   | Bandwidth | FTDX-101D | Square SDR (Zeus) |
   |---|---|---|
