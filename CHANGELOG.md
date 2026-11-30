@@ -70,6 +70,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filters (in the image / installed from the UI) and pages of 20/50/100.
 
 ### Changed
+- **Noise suppression (RNNoise) is now on by default in every built-in
+  preset, with the gate off** (the gate stays in the chain to compare). Added
+  to the six older presets as the first block. If the plugin is not in the
+  image, loading a built-in preset switches the gate on instead (`fallback`).
 - **Broadcast Deep / Warm** retuned for the FDUCE SL40X close up (its
   published response plus the proximity effect add ~15 dB at 100 Hz and ~9 dB
   at 200 Hz): 200 and 400 Hz cut, presence 2–3 kHz lifted, bass from

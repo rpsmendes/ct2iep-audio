@@ -115,7 +115,7 @@ def load_builtin(factory: Factory, path: Path):
                 params = dict(spec["params"]) if spec and spec["uri"] == uri else {}
                 params.update({k: parse_value(v) for k, v in (b.get("params") or {}).items()})
                 blk = {"id": b["id"], "uri": uri, "bypass": bool(b.get("bypass", False)), "params": params}
-                for k in ("name", "main", "meters", "labels", "help", "info"):
+                for k in ("name", "main", "meters", "labels", "help", "info", "fallback"):
                     if b.get(k):
                         blk[k] = b[k]
                 blocks.append(blk)
@@ -1194,7 +1194,18 @@ async def h_builtin_load(request):
     slug = request.match_info["slug"]
     for p in request.app["builtin"]:
         if p["slug"] == slug:
-            await op_apply_state(request.app, copy.deepcopy(p["state"]), ("b:" + slug, p["name"]))
+            st = copy.deepcopy(p["state"])
+            # a block whose plugin is not installed hands over to its "fallback"
+            # block (e.g. noise suppression -> gate) instead of leaving a hole
+            for b in st["blocks"]:
+                fb = b.pop("fallback", None)
+                if fb and not b["bypass"] and not plugin_available(b["uri"]):
+                    for o in st["blocks"]:
+                        if o["id"] == fb:
+                            o["bypass"] = False
+                            b["bypass"] = True
+                            log.info("%s: %s not installed, using %s", p["name"], b["id"], fb)
+            await op_apply_state(request.app, st, ("b:" + slug, p["name"]))
             return web.json_response({"ok": True})
     return err("preset does not exist", 404)
 

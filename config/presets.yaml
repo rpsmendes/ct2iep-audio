@@ -27,8 +27,10 @@
 # Signal path (each step has one job, so nothing is pushed into distortion):
 #   hpf     48 dB/oct high-pass at 45-70 Hz: removes rumble and the sub-bass
 #           part of plosives, which use power and ALC without being heard
-#   nr      RNNoise noise suppression (neural network trained on speech), OFF
-#           by default: switch it on to compare. Removes steady noise (fans,
+#   nr      RNNoise noise suppression (neural network trained on speech), ON
+#           by default in every built-in preset, with the gate OFF (switch the
+#           gate on and this off to compare). If the plugin is missing from the
+#           image, loading a preset switches the gate on instead ("fallback"). Removes steady noise (fans,
 #           power supplies) in the pauses completely and partly under the voice;
 #           adds ~30 ms of latency. Needs the image built with it.
 #   gate    -40 dB in the pauses: the leveler and the compressor add ~30 dB of
@@ -90,13 +92,13 @@ x-broadcast:
   hpf: &bc_hpf { id: hpf, name: High-pass, uri: "http://lsp-plug.in/plugins/lv2/filter_mono", main: [f, s],
     info: "Steep high-pass (48 dB/oct): removes rumble, desk thumps and the sub-bass part of plosives, which use transmitter power without being heard.",
     help: { f: "Cut-off (45-70 Hz): higher = tighter, less deep.", s: "Slope: x4 = 48 dB/oct." } }
-  # RNNoise noise suppression: off by default (switch it on with its power button to compare);
-  # needs the image built with it (docker/Dockerfile), otherwise it says "plugin not installed"
-  nr: &bc_nr { id: nr, name: Noise suppression, uri: "https://github.com/werman/noise-suppression-for-voice#mono", bypass: true,
+  # RNNoise noise suppression: on by default, the gate is off (switch the gate on to compare).
+  # fallback: if the plugin is not in the image, loading the preset switches the gate on instead
+  nr: &bc_nr { id: nr, name: Noise suppression, uri: "https://github.com/werman/noise-suppression-for-voice#mono", fallback: gate,
     main: [vad_threshold, vad_grace_period, vad_retroactive_grace_period],
     labels: { vad_threshold: Voice detection threshold, vad_grace_period: "Hold after the voice (x 10 ms)",
       vad_retroactive_grace_period: "Keep before the voice (x 10 ms)" },
-    info: "Mutes the output when it hears no voice (the pauses) and lowers steady noise under the voice. These controls only change the voice detection; the reduction itself is fixed. Off by default: switch it on and compare on a second receiver.",
+    info: "Mutes the output when it hears no voice (the pauses) and lowers steady noise under the voice. These controls only change the voice detection; the reduction itself is fixed. On by default in the presets, with the gate off: to compare, switch this block off and the gate on.",
     help: { vad_threshold: "Probability of voice below which the output is muted. Higher: quieter pauses, but weak syllables and word ends may be cut. Lower: more noise gets through. Default 0.6.",
       vad_grace_period: "Stays open this long after the voice stops, so word ends are not cut. Fans heard at the end of phrases: lower it (10-15). Default 20 = 200 ms.",
       vad_retroactive_grace_period: "Keeps this much audio from before the voice was detected, so word starts are kept (s, p). Adds the same delay: 3 = +30 ms. Default 0." } }
@@ -163,7 +165,9 @@ presets:
       "boxiness", +7 dB of articulation around 2.1 kHz, heavier compression
       and a 2.6 kHz upper limit. Sounds thin up close, punches through noise.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
       - id: eq
         params:
           ft_0: 2   # Hi-pass 250 Hz, Butterworth x2 (24 dB/octave)
@@ -196,7 +200,9 @@ presets:
       120 Hz keeps some body, a small cut of the 300 Hz "mud", a little
       presence at 1.8 kHz and light compression. Upper limit 2.9 kHz.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
       - id: eq
         params:
           ft_0: 2   # Hi-pass 120 Hz, Butterworth x2
@@ -233,7 +239,9 @@ presets:
       smooth compression with a slower attack, de-esser for the extra top end.
       Upper limit 3.2 kHz.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
         params: { gt: "-55dB", rt: 300 }
       - id: eq
         params:
@@ -272,7 +280,9 @@ presets:
       compression for density, and a steep 4.5 kHz low-pass so the signal
       stays inside a 9 kHz channel.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
       - id: eq
         params:
           ft_0: 2   # Hi-pass 80 Hz, Butterworth x2
@@ -310,7 +320,9 @@ presets:
       the radio's pre-emphasis already adds it, de-esser against the extra
       sibilance that pre-emphasis brings, gentle compression and a 3 kHz limit.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
       - id: eq
         params:
           ft_0: 2   # Hi-pass 300 Hz, Butterworth x2
@@ -340,7 +352,9 @@ presets:
       Almost transparent: noise gate, an 80 Hz high-pass against rumble and a
       safety limiter at -6 dBFS. No EQ colour, compression or exciter.
     blocks:
+      - *bc_nr
       - id: gate
+        bypass: true
       - id: eq
         params:
           ft_0: 2   # Hi-pass 80 Hz, Butterworth x1
@@ -364,7 +378,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 60 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -396,7 +410,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -428,7 +442,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 45 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -460,7 +474,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 80 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -490,7 +504,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 70 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -521,7 +535,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 65 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -552,7 +566,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 60 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -584,7 +598,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
@@ -616,7 +630,7 @@ presets:
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 45 } }
       - *bc_nr
-      - *bc_gate
+      - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
