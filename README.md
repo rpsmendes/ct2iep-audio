@@ -236,7 +236,7 @@ ct2iep-station, port 7080).
   bandwidth). The chain: 48 dB/oct high-pass → gate (−40 dB in the pauses) →
   phase rotator (x42, 120°, makes the voice peaks symmetric) → look-ahead
   leveler (AGC) → EQ → bass enhancer → 4-band compressor (160 / 800 /
-  2400 Hz) → exciter (Punch only) → de-esser → steep low-pass → look-ahead
+  2400 Hz) → exciter → de-esser → steep low-pass → look-ahead
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
@@ -249,7 +249,9 @@ ct2iep-station, port 7080).
   Deep and Warm are tuned for the **FDUCE SL40X at ~4 cm**: its published
   response (+5.5 dB at 100 Hz) plus the proximity effect give about +15 dB at
   100 Hz and +9 dB at 200 Hz on the mic signal, which is where the "mud" comes
-  from, so they cut 200 and 400 Hz and lift 2–3 kHz. Further from the mic:
+  from, so they cut 200 and 400 Hz and lift 2–3 kHz (EQ and exciter, its
+  scope following the bandwidth so its ~3 kHz notch falls beyond the
+  low-pass). Further from the mic:
   raise *Makeup <160 Hz* of the multiband for more bass. On the test voice:
   peak to loud-speech RMS 13–14 dB, limiter active <2 % of the time,
   out-of-band energy −45 to −55 dB.

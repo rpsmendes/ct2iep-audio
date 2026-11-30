@@ -74,8 +74,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   published response plus the proximity effect add ~15 dB at 100 Hz and ~9 dB
   at 200 Hz): 200 and 400 Hz cut, presence 2–3 kHz lifted, bass from
   63–125 Hz via the bass band makeup, slower attack on the upper bands so word
-  onsets keep their punch, no exciter (it notched ~3 kHz by 5 dB). Punch is
-  unchanged.
+  onsets keep their punch. The exciter stays, with its scope following the
+  bandwidth (2.2 / 2.6 / 3.1 kHz): at 2 kHz its dry + processed sum notched
+  3.15 kHz by 8 dB. Punch is unchanged.
 - **Broadcast SSB** presets: gate at −40 dB with look-ahead and a 200 Hz
   detector high-pass (room noise now ~55 dB below the voice in the pauses on the
   test, was ~20 dB); less 250–400 Hz (deeper mud cuts, less bass-enhancer
