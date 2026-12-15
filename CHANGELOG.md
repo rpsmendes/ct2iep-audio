@@ -122,6 +122,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   documentation) is now written in English.
 
 ### Fixed
+- **Audio no longer stops while a question box is open.** Save preset as…, Delete
+  preset, Reset block, Remove block, factory reset and package install/remove used the
+  browser's `prompt()`/`confirm()`. Those freeze every page on the same host while open,
+  so in the station shell the audio of the radio apps (Radio Remote, wfweb, Zeus) stopped,
+  even in TX. They are now an in-page box (`ask()` in `app.js`) that blocks nothing.
 - The web port variable is now `AUDIO_WEB_PORT` (was `WEB_PORT`): under the
   central compose the variables are shared and ct2iep-amp's `WEB_PORT=8081`
   made audio-web try to bind 8081 ("port is already allocated"). Rename it in

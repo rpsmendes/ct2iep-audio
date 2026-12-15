@@ -179,7 +179,7 @@ function showPkgLog(lines, open) {
 async function pkgAction(action, pkg) {
   if (pkgBusy) return;
   const verb = action === "install" ? "Install" : "Remove";
-  if (!confirm(`${verb} package ${pkg}?\n\nThe audio engine restarts (about 2 s without audio). Do not do it while transmitting.`)) return;
+  if (!(await ask(`${verb} package ${pkg}?\n\nThe audio engine restarts (about 2 s without audio). Do not do it while transmitting.`, { ok: verb }))) return;
   pkgBusy = true; renderPackages(LIB.pkgs, action === "install" ? pkg : null, action === "remove" ? pkg : null);
   try {
     const r = await api("POST", `/api/packages/${action}`, { pkg });

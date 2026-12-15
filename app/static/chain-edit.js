@@ -90,7 +90,7 @@ UI.hooks.panelActions.push((b, actions) => {
   const rm = el("button", "ghost danger", "Remove");
   rm.title = "Take this block out of the chain";
   rm.onclick = async () => {
-    if (!confirm(`Remove "${b.name}" from the chain?`)) return;
+    if (!(await ask(`Remove "${b.name}" from the chain?`, { ok: "Remove", danger: true }))) return;
     const next = UI.chain.blocks[i + 1]?.id || UI.chain.blocks[i - 1]?.id || null;
     UI.selected = next;              // the server's "chain" message then arrives with this one selected
     try { await api("DELETE", `/api/chain/blocks/${encodeURIComponent(b.id)}`); toast(`"${b.name}" removed`); }
