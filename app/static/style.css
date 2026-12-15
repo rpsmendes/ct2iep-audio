@@ -321,3 +321,13 @@ code { font-family: var(--mono); font-size: 12px; }
 #presetSel.modified { font-style: italic; }
 /* only the closed box: the open list keeps its normal style */
 #presetSel.modified option, #presetSel.modified optgroup { font-style: normal; }
+
+/* In-page question box (ask() in app.js): replaces the browser's prompt()/confirm(),
+   which froze every page of the station and stopped the audio while open. */
+dialog.ask { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box; }
+dialog.ask::backdrop { background: rgba(0, 0, 0, .55); }
+dialog.ask p { margin: 0 0 12px; white-space: pre-line; line-height: 1.4; }
+dialog.ask input { width: 100%; box-sizing: border-box; margin-bottom: 12px; background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 8px 10px; font: inherit; }
+dialog.ask .ask-row { display: flex; justify-content: flex-end; gap: 8px; }

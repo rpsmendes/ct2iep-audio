@@ -18,6 +18,33 @@ function toast(msg, ms = 2500, bad = false) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false; t.classList.toggle("bad", !!bad);
   clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), ms);
 }
+// In-page question box instead of the browser's prompt()/confirm(). Those freeze every page
+// of the station (the shell, Radio Remote, wfweb, Zeus share the browser process because they
+// share the host name), so the audio stopped while the box was open, even in TX.
+// ask(text, { input, ok, danger }) → Promise: the text typed (input given), true, or null/false.
+function ask(text, opts = {}) {
+  return new Promise(resolve => {
+    const d = document.createElement("dialog"); d.className = "ask";
+    const f = document.createElement("form"); f.method = "dialog";
+    const p = document.createElement("p"); p.textContent = text; f.append(p);
+    let inp = null;
+    if (opts.input !== undefined) {
+      inp = document.createElement("input"); inp.type = "text"; inp.value = opts.input || "";
+      inp.autocomplete = "off"; inp.spellcheck = false; f.append(inp);
+    }
+    const row = document.createElement("div"); row.className = "ask-row";
+    const no = document.createElement("button"); no.type = "button"; no.className = "ghost"; no.textContent = "Cancel";
+    const yes = document.createElement("button"); yes.type = "submit"; yes.textContent = opts.ok || "OK";
+    if (opts.danger) yes.className = "danger";
+    row.append(no, yes); f.append(row); d.append(f); document.body.append(d);
+    let answer = null;
+    no.onclick = () => d.close();
+    f.onsubmit = () => { answer = inp ? inp.value.trim() || null : true; };
+    d.addEventListener("close", () => { d.remove(); resolve(answer === null && !inp ? false : answer); });
+    d.showModal();
+    (inp || yes).focus(); if (inp) inp.select();
+  });
+}
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
   let j = {}; try { j = await r.json(); } catch (_) { /* no body */ }
@@ -275,7 +302,7 @@ function renderPanel() {
   actions.append(fineLbl);
   UI.hooks.panelActions.forEach(f => f(b, actions));
   const reset = el("button", "ghost", "Reset values"); reset.title = "Back to the chain.yaml values (or the plugin defaults)";
-  reset.onclick = async () => { if (confirm(`Reset the values of "${b.name}"?`)) await api("POST", `/api/reset?block=${encodeURIComponent(b.id)}`); };
+  reset.onclick = async () => { if (await ask(`Reset the values of "${b.name}"?`, { ok: "Reset" })) await api("POST", `/api/reset?block=${encodeURIComponent(b.id)}`); };
   actions.append(reset);
   head.append(h, actions); p.append(head);
 
@@ -436,13 +463,13 @@ $("#presetLoad").onclick = async () => {
 $("#presetSave").onclick = async () => {
   const v = $("#presetSel").value;
   const suggest = v.startsWith("u:") ? v.slice(2) : v.startsWith("b:") ? (PRESETS.builtin.find(p => "b:" + p.slug === v)?.name || "") + " mine" : "";
-  const n = prompt("Preset name (e.g. SSB DX, SSB ragchew):", suggest); if (!n) return;
+  const n = await ask("Preset name (e.g. SSB DX, SSB ragchew):", { input: suggest, ok: "Save" }); if (!n) return;
   try { await api("POST", "/api/presets", { name: n }); await loadPresets(); toast(`Saved "${n}" (order, blocks and values)`); }
   catch (e) { toast(e.message, 4000, true); }
 };
 $("#presetDel").onclick = async () => {
   const v = $("#presetSel").value; if (!v.startsWith("u:")) return;
-  const n = v.slice(2); if (!confirm(`Delete preset "${n}"?`)) return;
+  const n = v.slice(2); if (!(await ask(`Delete preset "${n}"?`, { ok: "Delete", danger: true }))) return;
   await api("DELETE", `/api/presets/${encodeURIComponent(n)}`); loadPresets();
 };
 $("#abBtn").onclick = () => {
@@ -451,7 +478,7 @@ $("#abBtn").onclick = () => {
   if (!UI.chain.chain_bypass) toast("Loading the plugins again…", 1500);
 };
 $("#factoryReset")?.addEventListener("click", async () => {
-  if (!confirm("Restore the factory chain (config/chain.yaml)? The current order, blocks and values will be lost (save a preset first if you want to keep them).")) return;
+  if (!(await ask("Restore the factory chain (config/chain.yaml)? The current order, blocks and values will be lost (save a preset first if you want to keep them).", { ok: "Restore", danger: true }))) return;
   try { await api("POST", "/api/reset"); toast("Factory chain restored"); } catch (e) { toast(e.message, 4000, true); }
 });
 
