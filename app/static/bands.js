@@ -5,9 +5,9 @@
 
 // Voice zones: the same names in the EQ cards, the EQ graph and the Spectrum card.
 const ZONES = [
-  { name: "Bass", hint: "depth", lo: 50, hi: 130 },
-  { name: "Body", hint: "warmth", lo: 130, hi: 300 },
-  { name: "Low mids", hint: "mud, box", lo: 300, hi: 700 },
+  { name: "Bass", hint: "depth, body", lo: 50, hi: 140 },
+  { name: "Warmth", hint: "too much = mud", lo: 140, hi: 300 },
+  { name: "Low mids", hint: "boxy", lo: 300, hi: 700 },
   { name: "Mids", hint: "voice core", lo: 700, hi: 1500 },
   { name: "Clarity", hint: "articulation", lo: 1500, hi: 2300 },
   { name: "Presence", hint: "cuts through", lo: 2300, hi: 3500 },

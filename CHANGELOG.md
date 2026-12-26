@@ -82,12 +82,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filters (in the image / installed from the UI) and pages of 20/50/100.
 
 ### Changed
-- **Broadcast SSB presets re-equalized (all nine)**: a warm body at 125-250 Hz
+- **Broadcast SSB presets re-equalized (all nine)**: a round body at 80–125 Hz,
+  on the fundamental of the voice and back to natural by 200 Hz,
   with a full midrange and clear presence. The original curves were a "smile"
   (Punch 4 kHz: +13…18 dB at 80–160 Hz and +7…10 dB at 2–2.5 kHz over the
   natural voice, 0 dB from 400 to 1250 Hz); a first correction, nearly flat,
-  was clear but lost the warmth. The EQ sets the tone, the multiband compressor
-  is light (1.5:1–2.5:1) with equal makeups, the leveler's detector ignores the
+  was clear but lost the warmth; a second one had the body at 160–200 Hz, where
+  it sounds muddy and spends peak power without helping intelligibility. The EQ
+  sets the tone, the multiband compressor is light (1.5:1–2.5:1) with equal makeups, the leveler's detector ignores the
   bass, the Bass Enhancer is gone from Deep and Warm, and the exciter's notch
   is beyond the low-pass in Punch too. Presets saved by the user are not changed.
 - The EQ is the block selected when the app opens.
