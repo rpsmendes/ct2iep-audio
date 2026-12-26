@@ -171,7 +171,7 @@ ct2iep-station, port 7080).
   about 6 dB.
 - **Spectrum** (Chain tab): what goes to the radio (average of the last seconds
   of speech), against the microphone and against a **reference**, with the
-  change in dB for each voice zone: Bass, Body, Low mids, Mids, Clarity,
+  change in dB for each voice zone: Bass, Warmth, Low mids, Mids, Clarity,
   Presence, Air. The reference is taken by itself when you start adjusting
   ("before your last adjustment"), or pin one to compare several steps.
   *Record a phrase* (up to 12 s, from the card input) and *Loop the phrase*
@@ -256,16 +256,19 @@ ct2iep-station, port 7080).
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
-  | Preset | Character | Body (160–200 Hz) | Mids (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
-  |---|---|---|---|---|
-  | Broadcast Deep | fullest: deep bass and warm body | +7…9 dB | +0.5 / +3 dB | +5 dB |
-  | Broadcast Punch | warm body, strongest presence, firmest compression: DX, QRM | +6…7 dB | +1.5 / +4 dB | +6…7 dB |
-  | Broadcast Warm | softest, almost no compression | +7…8 dB | 0 / +2 dB | +4 dB |
+  | Preset | Character | Body (80–125 Hz) | 200 Hz | Mids (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
+  |---|---|---|---|---|---|
+  | Broadcast Deep | fullest: deep, round bass | +7…10 dB | +1.5 dB | +1.5 / +2.5 dB | +5 dB |
+  | Broadcast Punch | round bass, strongest presence, firmest compression: DX, QRM | +4…7 dB | +0.5 dB | +1.5 / +4 dB | +6…7 dB |
+  | Broadcast Warm | softest, almost no compression | +5…8 dB | +1.5 dB | +0.5 / +2 dB | +4 dB |
 
   The figures are the output against the **natural voice** at 1 m (relative to
   315–800 Hz), measured on recorded speech through the published response of the
-  **FDUCE SL40 and the proximity effect at 3–4 cm**. Your voice and distance are
-  different: finish the tone with the EQ and the Spectrum card (below).
+  **FDUCE SL40 and the proximity effect at 3–4 cm**. The body is on the
+  fundamental of a deep voice (100–125 Hz), not at 160–300 Hz, where a close mic
+  soon sounds muddy. Receivers with a normal SSB filter (from 200–300 Hz) do not
+  reproduce it: there, the mids and the presence do the work.
+  Your voice and distance are different: finish the tone with the EQ and the Spectrum card (below).
 
   | Bandwidth | FTDX-101D | Square SDR (Zeus) |
   |---|---|---|
