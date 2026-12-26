@@ -235,31 +235,30 @@ ct2iep-station, port 7080).
   5 kHz versions (same chain, the EQ top end, de-esser and low-pass follow the
   bandwidth). The chain: 48 dB/oct high-pass → gate (−40 dB in the pauses) →
   phase rotator (x42, 120°, makes the voice peaks symmetric) → look-ahead
-  leveler (AGC) → EQ → bass enhancer → 4-band compressor (160 / 800 /
+  leveler (AGC) → EQ → light 4-band compressor (160 / 800 /
   2400 Hz) → exciter → de-esser → steep low-pass → look-ahead
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
-  | Preset | Character | Bass |
-  |---|---|---|
-  | Broadcast Deep | deep and clean: 200 / 400 Hz cut, presence 2–3 kHz up | 63–125 Hz (bass band makeup) + light harmonics |
-  | Broadcast Punch | forward and dense, cuts through the band | tight bump at 120 Hz, high-pass 20 Hz higher, faster bands |
-  | Broadcast Warm | soft, relaxed, lightest compression | moderate 80–125 Hz, 200–400 Hz cut |
+  | Preset | Character | Bass (80–160 Hz) | Mid (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
+  |---|---|---|---|---|
+  | Broadcast Deep | fullest low end, round, lightly compressed | +3…6 dB | +1.5 / +3.5 dB | +6 dB |
+  | Broadcast Punch | clearest, firmest compression: DX, QRM | +1…4 dB | +3 / +5 dB | +8 dB |
+  | Broadcast Warm | most natural, almost no compression | +2…5 dB | +1 / +2.5 dB | +5 dB |
 
-  Deep and Warm are tuned for the **FDUCE SL40X at ~4 cm**: its published
-  response (+5.5 dB at 100 Hz) plus the proximity effect give about +15 dB at
-  100 Hz and +9 dB at 200 Hz on the mic signal, which is where the "mud" comes
-  from, so they cut 200 and 400 Hz and lift 2–3 kHz (EQ and exciter, its
-  scope following the bandwidth so its ~3 kHz notch falls beyond the
-  low-pass). Further from the mic:
-  raise *Makeup <160 Hz* of the multiband for more bass. On the test voice:
-  peak to loud-speech RMS 13–14 dB, limiter active <2 % of the time,
-  out-of-band energy −45 to −55 dB.
+  The figures are the output against the **natural voice** at 1 m (relative to
+  315–800 Hz), measured on recorded speech through the published response of the
+  **FDUCE SL40 and the proximity effect at 3–4 cm**. A natural voice falls about
+  10 dB from 500 Hz to 3 kHz, so the transmitted spectrum comes out nearly flat.
+  Tone is set by the EQ block; for a quick trim use *Makeup <160 Hz* (bass) and
+  *Makeup 160–800 Hz* (body) of the multiband. Some vowels have few mids by
+  nature ("oh" has almost nothing between 1 and 2 kHz): judge the balance on
+  running speech, not on one sustained vowel.
 
   | Bandwidth | FTDX-101D | Square SDR (Zeus) |
   |---|---|---|
   | 3 kHz | SSB TX BPF 50-3050 | Settings → TX Filter 50-3000 |
-  | 4 kHz | only with the TTBF option (50 Hz – 4 kHz) | TX Filter 50-4000 |
+  | 4 kHz | only with TX BPF SEL = TTBF (50 Hz – 4 kHz); 50-3050 cuts everything above 3 kHz | TX Filter 50-4000 |
   | 5 kHz | not possible | TX Filter 50-5000 (only where the band has room) |
 
   On the radio: speech processor, TX EQ and (Zeus) leveler / compressor / CFC

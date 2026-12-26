@@ -22,10 +22,11 @@
 #  - FreeDV, "Getting started": turn all audio processing off for digital voice.
 
 # ---------------------------------------------------------------------------
-# Broadcast SSB: full, deep voice with clean peaks, in 3 / 4 / 5 kHz versions.
+# Broadcast SSB: full voice with round bass, a complete midrange and a clear
+# top, in 3 / 4 / 5 kHz versions.
 #
 # Signal path (each step has one job, so nothing is pushed into distortion):
-#   hpf     48 dB/oct high-pass at 45-70 Hz: removes rumble and the sub-bass
+#   hpf     48 dB/oct high-pass at 50-75 Hz: removes rumble and the sub-bass
 #           part of plosives, which use power and ALC without being heard
 #   nr      RNNoise noise suppression (neural network trained on speech), ON
 #           by default in every built-in preset, with the gate OFF (switch the
@@ -44,48 +45,52 @@
 #   agc     leveler (3:1, soft knee, 5 ms look-ahead, 10 ms / 1 s): rides the
 #           level like an operator, so the rest of the chain always works at
 #           the same level; the look-ahead stops word onsets from overshooting
-#   eq      the tone: bass shelf, mud and boxiness cuts, presence, air
-#   bass    Calf Bass Enhancer: adds harmonics of the 60-120 Hz fundamentals,
-#           so the bass is still heard on receivers and speakers that do not
-#           reproduce it (Deep and Warm only, low amount)
-#   mbc     4-band compressor (160 / 800 / 2400 Hz): each band is controlled
-#           on its own, so the bass can be dense without pumping the voice and
-#           without eating the transmitter's peak power
+#           Its detector is high-passed at 180 Hz: bass does not duck the voice
+#   eq      sets the whole tone (see "Tone" below)
+#   mbc     4-band compressor (160 / 800 / 2400 Hz), light (1.5:1 to 2.5:1) and
+#           with equal makeups: it only evens the bands out, e.g. when the
+#           distance to the mic changes; it does not shape the tone
 #   exciter Calf Exciter: harmonics above its scope frequency for brightness and
 #           articulation. Its dry + processed sum also notches ~1.6x the scope
-#           (scope 2 kHz = -8 dB at 3.15 kHz), so in Deep and Warm the scope
-#           follows the bandwidth (2.2 / 2.6 / 3.1 kHz) to put the notch beyond
-#           the low-pass. Punch keeps 2 kHz.
+#           (scope 2 kHz = -8 dB at 3.15 kHz), so the scope follows the
+#           bandwidth (2.4 / 3.1 / 3.8 kHz) to put the notch beyond the low-pass
 #   deesser sibilance control (more top end = more "s")
 #   lpf     steep low-pass at the bandwidth edge, before the limiter (a filter
 #           after the limiter would add overshoot)
-#   limiter look-ahead, 2x oversampled, ceiling -1 dBFS: catches only what is
-#           left, about 2 % of the time, at most ~8 dB on 10 ms word onsets
-#           (inaudible); it is not used to make the voice louder
-# Tuned on a test voice through the FDUCE SL40 published response (+5.5 dB
-# at 100 Hz, flat 300 Hz - 3 kHz, presence peak 5-10 kHz, i.e. outside SSB)
-# plus the proximity effect at ~4 cm: together +15 dB at 100 Hz, +9 at 200 Hz,
-# +4 at 400 Hz on the mic signal. That build-up is the "mud": Deep and Warm cut
-# 200 and 400 Hz and lift 2-3 kHz, and get their bass from 63-125 Hz.
-# Result vs the natural voice (re 1 kHz): Deep +10 dB at 63-125 Hz, -1 dB at
-# 250-500 Hz, +4-6 dB at 1.6-3 kHz; Warm +8 / +1 / +3-4. Peak to loud-speech
-# RMS 13-14 dB (raw voice 15 dB); slower attack on the upper bands keeps the
-# word onsets (articulation); the limiter works <2 % of the time.
+#   limiter look-ahead, 2x oversampled, ceiling -1 dBFS: catches only the peaks
+#           that are left; it is not used to make the voice louder
+#
+# Tone. The reference is the natural voice at 1 m (average of male talkers, Acta
+# Acustica 2026, 10, 63, table B.1), not the mic signal: the FDUCE SL40
+# published response plus the proximity effect at 3-4 cm add ~12-15 dB at
+# 100 Hz. Measured with three recorded talkers matched to that average, through
+# the mic model and the real plugins. Output minus natural voice, dB re the
+# 315-800 Hz average (4 kHz versions):
+#            80-160   200-315   1000   1600   2500   3150 Hz
+#   Deep      +3..6    -1..+2    +1.5   +3.5   +6.5   +5.5
+#   Punch     +1..4    -2..+1    +3     +5     +8.5   +7.5
+#   Warm      +2..5    -1..+1    +1     +2.5   +5     +4.5
+# A natural voice falls ~10 dB from 500 Hz to 3 kHz, so this gives a nearly flat
+# transmitted spectrum. (The previous version was a "smile": Punch had
+# +13..18 dB at 80-160 Hz and +7..10 dB at 2-2.5 kHz with 0 dB in between: the
+# bass took the peak power and the midrange disappeared.) At the same peak
+# level, the bands that carry intelligibility are 2-9 dB louder than before.
 # Latency of the whole chain: about 60 ms (look-aheads and filters).
 # The level to the radio is then set with the Output trim (Chain tab), until
 # the radio's ALC barely moves on voice peaks. Radio: speech processor, TX EQ
 # and (Zeus) leveler / compressor / CFC OFF, so they do not stack.
 #
 # Bandwidth on the radios:
-#   FTDX-101D  3 kHz: SSB TX BPF 50-3050 Hz. 4 kHz: only with TTBF (hidden
-#              menu option, 50 Hz - 4 kHz). 5 kHz: not possible on this radio.
+#   FTDX-101D  3 kHz: SSB TX BPF 50-3050 Hz. 4 kHz: only with TX BPF
+#              SEL = TTBF (hidden option, 50 Hz - 4 kHz); otherwise the radio
+#              cuts everything above 3 kHz. 5 kHz: not possible on this radio.
 #   Square SDR (Zeus): Settings > TX Filter, low 50 Hz, high 3000/4000/5000 Hz.
 # Use the wide versions only where the band has room for them.
 #
 # Mic (FDUCE SL40X, dynamic cardioid, 50 Hz - 14 kHz): the presets assume
-# ~4 cm, always at the same distance, slightly off-axis, with a foam/pop
-# filter. Further away = less bass: raise "Makeup <160 Hz" of the multiband;
-# closer = more mud: lower it, or the 200 Hz EQ band.
+# 3-4 cm, always at the same distance, slightly off-axis, with a foam/pop
+# filter. From 1.5 to 8 cm the bass moves by about 4 dB: correct it with
+# "Makeup <160 Hz" of the multiband.
 # ---------------------------------------------------------------------------
 x-broadcast:
   # building blocks of the "Broadcast SSB" presets below (YAML anchors)
@@ -112,48 +117,51 @@ x-broadcast:
       sla: 5, scm: 1, scr: 20, shpm: 2, shpf: 200, slpm: 0 } }
   agc: &bc_agc { id: agc, name: Leveler (AGC), uri: "http://lsp-plug.in/plugins/lv2/compressor_mono",
     main: [al, cr, at, rt, mk], labels: { al: Threshold, cr: Ratio, at: Attack, rt: Release, mk: Makeup },
-    info: "Leveler (AGC): slowly rides the level like an operator, so the EQ and the compressors always get the same level, whether you lean in or back off. Its 5 ms look-ahead stops word starts from overshooting.",
+    info: "Leveler (AGC): slowly rides the level like an operator, so the EQ and the compressors always get the same level, whether you lean in or back off. Its 5 ms look-ahead stops word starts from overshooting, and its detector ignores the bass (high-pass at 180 Hz), so a deep note does not pull the rest of the voice down.",
     help: { al: "From this level it lowers the voice. Its GR meter shows about 10-20 dB on normal speech.", cr: "How firmly it levels.", at: "How fast it lowers a louder passage.", rt: "How fast it raises the level again: slow = no pumping in the pauses.", mk: "Gain after it: brings the levelled voice to the working level of the next blocks." },
     meters: [{ symbol: rlm, label: AGC, kind: gr }],
     params: { scm: 1, scr: 30, sla: 5, al: "-42.0dB", cr: 3, kn: "-12.0dB",
-        at: 10, rt: 1000, mk: "21.0dB" } }
+        at: 10, rt: 1000, mk: "21.0dB", shpm: 2, shpf: 180 } }
   mbc: &bc_mbc { id: mbc, name: Multiband compressor, uri: "http://lsp-plug.in/plugins/lv2/mb_compressor_mono",
     main: [al_0, cr_0, mk_0, al_2, cr_2, mk_2, al_4, cr_4, mk_4, al_6, cr_6, mk_6],
     labels: { al_0: "Threshold <160 Hz", cr_0: "Ratio <160 Hz", mk_0: "Makeup <160 Hz",
       al_2: "Threshold 160-800 Hz", cr_2: "Ratio 160-800 Hz", mk_2: "Makeup 160-800 Hz",
       al_4: "Threshold 0.8-2.4 kHz", cr_4: "Ratio 0.8-2.4 kHz", mk_4: "Makeup 0.8-2.4 kHz",
       al_6: "Threshold >2.4 kHz", cr_6: "Ratio >2.4 kHz", mk_6: "Makeup >2.4 kHz" },
-    info: "4-band compressor: each band is held on its own, so the bass can be dense without pumping the voice. The makeups set the final tone: raise Makeup <160 Hz for more bass, lower Makeup 160-800 Hz against mud. The GR meter of each band should show a few dB on voice.",
+    info: "4-band compressor: each band is held on its own, so the bass can be dense without pumping the voice. Light on purpose: the tone is set by the EQ and all makeups are equal. Quick tone trims: Makeup <160 Hz for more or less bass, Makeup 160-800 Hz for more or less body. The GR meter of each band should show a few dB on voice.",
     help: {"al_0": "Where this band starts compressing.", "cr_0": "How firmly this band is held.", "mk_0": "Bass: up for deeper, down if it booms.", "al_2": "Where this band starts compressing.", "cr_2": "How firmly this band is held.", "mk_2": "Body and mud: down for a clearer voice.", "al_4": "Where this band starts compressing.", "cr_4": "How firmly this band is held.", "mk_4": "Core of the voice (intelligibility).", "al_6": "Where this band starts compressing.", "cr_6": "How firmly this band is held.", "mk_6": "Presence and s: up for brighter, down if it is harsh."},
     meters: [{ symbol: rlm_0, label: "<160", kind: gr }, { symbol: rlm_2, label: "160-800", kind: gr },
              { symbol: rlm_4, label: "0.8-2.4k", kind: gr }, { symbol: rlm_6, label: ">2.4k", kind: gr }] }
   mbc-deep: &bc_mbc_deep { mode: 1, envb: 0, cbe_1: 0, cbe_2: 1, sf_2: 160, cbe_3: 0,
-      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0,
-      g_in: "0.0dB", g_out: "0.0dB", al_0: "-24.0dB", cr_0: 3, at_0: 15, rt_0: 300,
-      mk_0: "9.0dB", kn_0: "-9.0dB", ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
-      al_2: "-27.0dB", cr_2: 2.5, at_2: 10, rt_2: 200, mk_2: "6.0dB", kn_2: "-9.0dB",
-      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5, al_4: "-30.0dB", cr_4: 2.5,
-      at_4: 8, rt_4: 150, mk_4: "6.0dB", kn_4: "-9.0dB", ce_4: 1, scm_4: 1,
-      cm_4: 0, sla_4: 5, al_6: "-33.0dB", cr_6: 2.5, at_6: 6, rt_6: 100,
-      mk_6: "6.0dB", kn_6: "-9.0dB", ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
+      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0, g_in: "0dB", g_out: "0dB",
+      al_0: "-24dB", cr_0: 1.8, at_0: 25, rt_0: 300, mk_0: "3dB", kn_0: "-9dB",
+      ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
+      al_2: "-24dB", cr_2: 1.8, at_2: 15, rt_2: 220, mk_2: "3dB", kn_2: "-9dB",
+      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5,
+      al_4: "-27dB", cr_4: 2, at_4: 10, rt_4: 160, mk_4: "3dB", kn_4: "-9dB",
+      ce_4: 1, scm_4: 1, cm_4: 0, sla_4: 5,
+      al_6: "-30dB", cr_6: 2, at_6: 6, rt_6: 110, mk_6: "3dB", kn_6: "-9dB",
+      ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
   mbc-punch: &bc_mbc_punch { mode: 1, envb: 0, cbe_1: 0, cbe_2: 1, sf_2: 160, cbe_3: 0,
-      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0,
-      g_in: "0.0dB", g_out: "0.0dB", al_0: "-26.0dB", cr_0: 4, at_0: 12, rt_0: 200,
-      mk_0: "11.7dB", kn_0: "-9.0dB", ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
-      al_2: "-29.0dB", cr_2: 3.5, at_2: 6, rt_2: 150, mk_2: "6.3dB", kn_2: "-9.0dB",
-      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5, al_4: "-32.0dB", cr_4: 4,
-      at_4: 3, rt_4: 120, mk_4: "6.0dB", kn_4: "-9.0dB", ce_4: 1, scm_4: 1,
-      cm_4: 0, sla_4: 5, al_6: "-35.0dB", cr_6: 4, at_6: 2, rt_6: 80,
-      mk_6: "12.2dB", kn_6: "-9.0dB", ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
+      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0, g_in: "0dB", g_out: "0dB",
+      al_0: "-26dB", cr_0: 2.2, at_0: 20, rt_0: 220, mk_0: "4dB", kn_0: "-9dB",
+      ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
+      al_2: "-26dB", cr_2: 2.2, at_2: 10, rt_2: 160, mk_2: "4dB", kn_2: "-9dB",
+      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5,
+      al_4: "-29dB", cr_4: 2.5, at_4: 7, rt_4: 120, mk_4: "4dB", kn_4: "-9dB",
+      ce_4: 1, scm_4: 1, cm_4: 0, sla_4: 5,
+      al_6: "-32dB", cr_6: 2.5, at_6: 4, rt_6: 90, mk_6: "4dB", kn_6: "-9dB",
+      ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
   mbc-warm: &bc_mbc_warm { mode: 1, envb: 0, cbe_1: 0, cbe_2: 1, sf_2: 160, cbe_3: 0,
-      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0,
-      g_in: "0.0dB", g_out: "0.0dB", al_0: "-22.0dB", cr_0: 2, at_0: 20, rt_0: 400,
-      mk_0: "4.0dB", kn_0: "-9.0dB", ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
-      al_2: "-25.0dB", cr_2: 2, at_2: 12, rt_2: 300, mk_2: "5.0dB", kn_2: "-9.0dB",
-      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5, al_4: "-28.0dB", cr_4: 2,
-      at_4: 10, rt_4: 250, mk_4: "5.0dB", kn_4: "-9.0dB", ce_4: 1, scm_4: 1,
-      cm_4: 0, sla_4: 5, al_6: "-31.0dB", cr_6: 2, at_6: 8, rt_6: 150,
-      mk_6: "5.0dB", kn_6: "-9.0dB", ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
+      cbe_4: 1, sf_4: 800, cbe_5: 0, cbe_6: 1, sf_6: 2400, cbe_7: 0, g_in: "0dB", g_out: "0dB",
+      al_0: "-22dB", cr_0: 1.5, at_0: 30, rt_0: 400, mk_0: "2dB", kn_0: "-9dB",
+      ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
+      al_2: "-22dB", cr_2: 1.5, at_2: 20, rt_2: 300, mk_2: "2dB", kn_2: "-9dB",
+      ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5,
+      al_4: "-25dB", cr_4: 1.6, at_4: 12, rt_4: 200, mk_4: "2dB", kn_4: "-9dB",
+      ce_4: 1, scm_4: 1, cm_4: 0, sla_4: 5,
+      al_6: "-28dB", cr_6: 1.6, at_6: 8, rt_6: 140, mk_6: "2dB", kn_6: "-9dB",
+      ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
 
 presets:
   - name: SSB DX / Contest
@@ -374,7 +382,7 @@ presets:
       FTDX-101D: SSB TX BPF 50-3050. Square SDR (Zeus): TX filter 50-3000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Deepest low end (63-125 Hz) with a clean voice: tuned for a close dynamic mic such as the FDUCE SL40X, whose own bass hump and proximity effect already add a lot below 300 Hz, so 200 and 400 Hz are cut, and the presence (2-3 kHz) is lifted with the EQ and an exciter for articulation and brightness. Bass level: Makeup <160 Hz of the multiband. Audio 60 Hz - 3 kHz.
+      The fullest low end of the three, round and lightly compressed: about +5 dB at 80-160 Hz over the natural voice, a full midrange and an open top (+4 to +6 dB at 1.6-3 kHz). Tuned for the FDUCE SL40X at 3-4 cm. Audio 60 Hz - 3 kHz.
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 60 } }
       - *bc_nr
@@ -382,54 +390,54 @@ presets:
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 80, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-6.5dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 2400, g_3: "4.0dB", mode: 0, g_0: "4.0dB", q_0: 0.9,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.8 }
-      - id: bass
-        params: { amount: 0.4, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-5.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1.5dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2.5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "6dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_deep }
       - id: exciter
-        params: { freq: 2200, blend: 0 }
+        params: { amount: 0.8, drive: 6, freq: 2400, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3000, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 2700, mode: 1 }
       - id: lpf
         params: { f: 2950 }
       - id: limiter
-        params: { th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "1dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Deep 4 kHz
     group: Broadcast SSB
     mode: SSB 4 kHz
     radio: >-
-      FTDX-101D: only with TTBF (hidden option, 50 Hz - 4 kHz). Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
+      FTDX-101D: TX BPF SEL must be TTBF (hidden option, 50 Hz - 4 kHz); with 50-3050 nothing above 3 kHz is transmitted. Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Deepest low end (63-125 Hz) with a clean voice: tuned for a close dynamic mic such as the FDUCE SL40X, whose own bass hump and proximity effect already add a lot below 300 Hz, so 200 and 400 Hz are cut, and the presence (2-3 kHz) is lifted with the EQ and an exciter for articulation and brightness. Bass level: Makeup <160 Hz of the multiband. Audio 50 Hz - 4 kHz.
+      The fullest low end of the three, round and lightly compressed: about +5 dB at 80-160 Hz over the natural voice, a full midrange and an open top (+4 to +6 dB at 1.6-3 kHz). Tuned for the FDUCE SL40X at 3-4 cm. Audio 55 Hz - 4 kHz.
     blocks:
-      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 55 } }
       - *bc_nr
       - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 80, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-6.5dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 2800, g_3: "4.0dB", mode: 0, g_0: "4.0dB", q_0: 0.9,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.8 }
-      - id: bass
-        params: { amount: 0.4, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-5.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1.5dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2.5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "3.5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "7.5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_deep }
       - id: exciter
-        params: { freq: 2600, blend: 0 }
+        params: { amount: 0.8, drive: 6, freq: 3100, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3800, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 3400, mode: 1 }
       - id: lpf
         params: { f: 3900 }
       - id: limiter
-        params: { th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "1dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Deep 5 kHz
     group: Broadcast SSB
@@ -438,30 +446,30 @@ presets:
       Square SDR (Zeus): TX filter 50-5000 Hz. Not possible on the FTDX-101D. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Deepest low end (63-125 Hz) with a clean voice: tuned for a close dynamic mic such as the FDUCE SL40X, whose own bass hump and proximity effect already add a lot below 300 Hz, so 200 and 400 Hz are cut, and the presence (2-3 kHz) is lifted with the EQ and an exciter for articulation and brightness. Bass level: Makeup <160 Hz of the multiband. Audio 45 Hz - 5 kHz.
+      The fullest low end of the three, round and lightly compressed: about +5 dB at 80-160 Hz over the natural voice, a full midrange and an open top (+4 to +6 dB at 1.6-3 kHz). Tuned for the FDUCE SL40X at 3-4 cm. Audio 50 Hz - 5 kHz.
     blocks:
-      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 45 } }
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
       - *bc_nr
       - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 80, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-6.5dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 3200, g_3: "4.0dB", mode: 0, g_0: "4.0dB", q_0: 0.9,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.8 }
-      - id: bass
-        params: { amount: 0.4, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-5.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-2dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2.5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "3.5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3600, g_5: "9.5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_deep }
       - id: exciter
-        params: { freq: 3100, blend: 0 }
+        params: { amount: 0.8, drive: 6, freq: 3800, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 4500, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 4200, mode: 1 }
       - id: lpf
         params: { f: 4850 }
       - id: limiter
-        params: { th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "1dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Punch 3 kHz
     group: Broadcast SSB
@@ -470,37 +478,39 @@ presets:
       FTDX-101D: SSB TX BPF 50-3050. Square SDR (Zeus): TX filter 50-3000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Tight, firm low end at 120 Hz (high-pass a little higher, no sub-bass), 350 Hz cut, forward presence with an exciter and the densest compression: full-bodied but cuts through noise and QRM. Audio 80 Hz - 3 kHz.
+      The clearest one: bass close to the natural voice, a full midrange (+3 dB at 1 kHz, +5 dB at 1.6 kHz) and strong presence (+7 to +9 dB from 2 kHz up), with the firmest compression. For DX, QRM and noisy bands. Tuned for the FDUCE SL40X at 3-4 cm. Audio 75 Hz - 3 kHz.
     blocks:
-      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 80 } }
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 75 } }
       - *bc_nr
       - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 120, s_0: 0, ft_1: 1, f_1: 350,
-            g_1: "-4.5dB", q_1: 1, ft_2: 1, f_2: 900, g_2: "-1.0dB", q_2: 1.5,
-            ft_3: 1, f_3: 2400, g_3: "3.0dB", mode: 0, g_0: "5.0dB", q_0: 1.2,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.9, ft_4: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-7.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "9.5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "4.5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_punch }
       - id: exciter
-        params: { blend: 0 }
+        params: { amount: 1.0, drive: 6, freq: 2400, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3000, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 2700, mode: 1 }
       - id: lpf
         params: { f: 2950 }
       - id: limiter
-        params: { g_in: "-2.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Punch 4 kHz
     group: Broadcast SSB
     mode: SSB 4 kHz
     radio: >-
-      FTDX-101D: only with TTBF (hidden option, 50 Hz - 4 kHz). Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
+      FTDX-101D: TX BPF SEL must be TTBF (hidden option, 50 Hz - 4 kHz); with 50-3050 nothing above 3 kHz is transmitted. Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Tight, firm low end at 120 Hz (high-pass a little higher, no sub-bass), 350 Hz cut, forward presence with an exciter and the densest compression: full-bodied but cuts through noise and QRM. Audio 70 Hz - 4 kHz.
+      The clearest one: bass close to the natural voice, a full midrange (+3 dB at 1 kHz, +5 dB at 1.6 kHz) and strong presence (+7 to +9 dB from 2 kHz up), with the firmest compression. For DX, QRM and noisy bands. Tuned for the FDUCE SL40X at 3-4 cm. Audio 70 Hz - 4 kHz.
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 70 } }
       - *bc_nr
@@ -508,21 +518,22 @@ presets:
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 120, s_0: 0, ft_1: 1, f_1: 350,
-            g_1: "-4.5dB", q_1: 1, ft_2: 1, f_2: 900, g_2: "-1.0dB", q_2: 1.5,
-            ft_3: 1, f_3: 2800, g_3: "3.0dB", mode: 0, g_0: "5.0dB", q_0: 1.2,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.9, ft_4: 3, fm_4: 0, s_4: 0, f_4: 3400, g_4: "1.0dB",
-            q_4: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-8dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "6dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "9dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_punch }
       - id: exciter
-        params: { blend: 0 }
+        params: { amount: 1.0, drive: 6, freq: 3100, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3800, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 3400, mode: 1 }
       - id: lpf
         params: { f: 3900 }
       - id: limiter
-        params: { g_in: "-2.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Punch 5 kHz
     group: Broadcast SSB
@@ -531,7 +542,7 @@ presets:
       Square SDR (Zeus): TX filter 50-5000 Hz. Not possible on the FTDX-101D. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Tight, firm low end at 120 Hz (high-pass a little higher, no sub-bass), 350 Hz cut, forward presence with an exciter and the densest compression: full-bodied but cuts through noise and QRM. Audio 65 Hz - 5 kHz.
+      The clearest one: bass close to the natural voice, a full midrange (+3 dB at 1 kHz, +5 dB at 1.6 kHz) and strong presence (+7 to +9 dB from 2 kHz up), with the firmest compression. For DX, QRM and noisy bands. Tuned for the FDUCE SL40X at 3-4 cm. Audio 65 Hz - 5 kHz.
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 65 } }
       - *bc_nr
@@ -539,21 +550,22 @@ presets:
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 120, s_0: 0, ft_1: 1, f_1: 350,
-            g_1: "-4.5dB", q_1: 1, ft_2: 1, f_2: 900, g_2: "-1.0dB", q_2: 1.5,
-            ft_3: 1, f_3: 3200, g_3: "3.0dB", mode: 0, g_0: "5.0dB", q_0: 1.2,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.9, ft_4: 3, fm_4: 0, s_4: 0, f_4: 4200, g_4: "1.0dB",
-            q_4: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-8dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "5dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3600, g_5: "12.5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_punch }
       - id: exciter
-        params: { blend: 0 }
+        params: { amount: 1.0, drive: 6, freq: 3800, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 4500, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 4200, mode: 1 }
       - id: lpf
         params: { f: 4850 }
       - id: limiter
-        params: { g_in: "-2.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Warm 3 kHz
     group: Broadcast SSB
@@ -562,7 +574,7 @@ presets:
       FTDX-101D: SSB TX BPF 50-3050. Square SDR (Zeus): TX filter 50-3000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Smooth, relaxed voice: moderate bass, the close-mic build-up at 200-400 Hz cut, a touch of exciter for brightness and gentle 2:1 compression in every band, so the words keep their dynamics. The most natural of the three. Audio 60 Hz - 3 kHz.
+      The most natural: a touch of bass (+3 dB at 80-160 Hz), flat midrange, gentle presence (+3 to +5 dB) and almost no compression, so the words keep their dynamics. Tuned for the FDUCE SL40X at 3-4 cm. Audio 60 Hz - 3 kHz.
     blocks:
       - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 60 } }
       - *bc_nr
@@ -570,54 +582,54 @@ presets:
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 90, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-4.0dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 2400, g_3: "0.7dB", mode: 0, g_0: "2.0dB", q_0: 0.8,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.7 }
-      - id: bass
-        params: { amount: 0.3, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-8.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "3.5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "5.5dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_warm }
       - id: exciter
-        params: { amount: 0.8, freq: 2200, blend: 0 }
+        params: { amount: 0.6, drive: 6, freq: 2400, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3000, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 2700, mode: 1 }
       - id: lpf
         params: { f: 2950 }
       - id: limiter
-        params: { g_in: "3.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Warm 4 kHz
     group: Broadcast SSB
     mode: SSB 4 kHz
     radio: >-
-      FTDX-101D: only with TTBF (hidden option, 50 Hz - 4 kHz). Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
+      FTDX-101D: TX BPF SEL must be TTBF (hidden option, 50 Hz - 4 kHz); with 50-3050 nothing above 3 kHz is transmitted. Square SDR (Zeus): TX filter 50-4000 Hz. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Smooth, relaxed voice: moderate bass, the close-mic build-up at 200-400 Hz cut, a touch of exciter for brightness and gentle 2:1 compression in every band, so the words keep their dynamics. The most natural of the three. Audio 50 Hz - 4 kHz.
+      The most natural: a touch of bass (+3 dB at 80-160 Hz), flat midrange, gentle presence (+3 to +5 dB) and almost no compression, so the words keep their dynamics. Tuned for the FDUCE SL40X at 3-4 cm. Audio 55 Hz - 4 kHz.
     blocks:
-      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 55 } }
       - *bc_nr
       - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 90, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-4.0dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 2800, g_3: "0.7dB", mode: 0, g_0: "2.0dB", q_0: 0.8,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.7 }
-      - id: bass
-        params: { amount: 0.3, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-8.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "2dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3000, g_5: "7dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_warm }
       - id: exciter
-        params: { amount: 0.8, freq: 2600, blend: 0 }
+        params: { amount: 0.6, drive: 6, freq: 3100, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 3800, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 3400, mode: 1 }
       - id: lpf
         params: { f: 3900 }
       - id: limiter
-        params: { g_in: "3.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Warm 5 kHz
     group: Broadcast SSB
@@ -626,28 +638,27 @@ presets:
       Square SDR (Zeus): TX filter 50-5000 Hz. Not possible on the FTDX-101D. Speech processor, TX EQ and (Zeus) leveler / compressor / CFC off;
       set the level with the Output trim until the ALC barely moves.
     description: >-
-      Smooth, relaxed voice: moderate bass, the close-mic build-up at 200-400 Hz cut, a touch of exciter for brightness and gentle 2:1 compression in every band, so the words keep their dynamics. The most natural of the three. Audio 45 Hz - 5 kHz.
+      The most natural: a touch of bass (+3 dB at 80-160 Hz), flat midrange, gentle presence (+3 to +5 dB) and almost no compression, so the words keep their dynamics. Tuned for the FDUCE SL40X at 3-4 cm. Audio 50 Hz - 5 kHz.
     blocks:
-      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 45 } }
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 50 } }
       - *bc_nr
       - { <<: *bc_gate, bypass: true }
       - *bc_phase
       - *bc_agc
       - id: eq
-        params: { ft_0: 1, fm_0: 0, f_0: 90, s_0: 0, ft_1: 1, f_1: 200,
-            g_1: "-4.0dB", q_1: 0.9, ft_2: 1, f_2: 400, g_2: "-3.5dB", q_2: 1.2,
-            ft_3: 1, f_3: 3200, g_3: "0.7dB", mode: 0, g_0: "2.0dB", q_0: 0.8,
-            fm_1: 0, s_1: 0, fm_2: 0, s_2: 0, fm_3: 0, s_3: 0,
-            q_3: 0.7 }
-      - id: bass
-        params: { amount: 0.3, drive: 5, freq: 120, floor_active: 1, floor: 40, blend: 0 }
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 100, g_0: "-8.5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 210, g_1: "-1dB", q_1: 0.9,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 420, g_2: "0dB", q_2: 1,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 1100, g_3: "2dB", q_3: 0.8,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1900, g_4: "2dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 3600, g_5: "8dB", q_5: 0.9 }
       - { <<: *bc_mbc, params: *bc_mbc_warm }
       - id: exciter
-        params: { amount: 0.8, freq: 3100, blend: 0 }
+        params: { amount: 0.6, drive: 6, freq: 3800, blend: 0 }
       - id: deesser
-        params: { threshold: "-26.0dB", ratio: 4, f1_freq: 4500, mode: 1 }
+        params: { threshold: "-20dB", ratio: 3, f1_freq: 4200, mode: 1 }
       - id: lpf
         params: { f: 4850 }
       - id: limiter
-        params: { g_in: "3.0dB", th: "-1.0dB", lk: 5, ovs: 12 }
-
+        params: { g_in: "2dB", th: "-1dB", lk: 5, ovs: 12 }

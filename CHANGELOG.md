@@ -70,6 +70,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filters (in the image / installed from the UI) and pages of 20/50/100.
 
 ### Changed
+- **Broadcast SSB presets re-equalized (all nine)**: more midrange, less bass,
+  less compression. The previous curves were a "smile" (Punch 4 kHz: +13…18 dB
+  at 80–160 Hz and +7…10 dB at 2–2.5 kHz over the natural voice, 0 dB from 400
+  to 1250 Hz). Now the EQ sets the tone against the natural voice (nearly flat
+  transmitted spectrum), the multiband compressor is light (1.5:1–2.5:1) with
+  equal makeups, the leveler's detector ignores the bass, the Bass Enhancer is
+  gone from Deep and Warm, and the exciter's notch is beyond the low-pass in
+  Punch too (it cut 3.15 kHz). At the same peak level the intelligibility bands
+  are 2–9 dB louder. Presets saved by the user are not changed.
 - **Noise suppression (RNNoise) is now on by default in every built-in
   preset, with the gate off** (the gate stays in the chain to compare). Added
   to the six older presets as the first block. If the plugin is not in the
