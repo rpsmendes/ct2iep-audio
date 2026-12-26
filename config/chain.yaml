@@ -56,7 +56,7 @@ blocks:
     name: Parametric EQ
     replaces: PuigTec MEQ5 + F6 + OneKnob Brighter
     uri: http://lsp-plug.in/plugins/lv2/para_equalizer_x8_mono
-    info: "The tone of the voice. Prefer cuts to boosts: 250-400 Hz removes mud, 500-800 Hz removes boxiness, a boost at 2-3 kHz adds presence. Big boosts are pressed back by the compressors that follow. The graph shows the real curve."
+    info: "The tone of the voice. Drag the numbers on the graph, or use the cards below: Body (130-300 Hz) is the warmth, Low mids (300-700 Hz) the mud and boxiness, Clarity and Presence (1.5-3.5 kHz) the articulation. Move one band by 2-3 dB, then look at the Spectrum card and listen."
     # band 0: high-pass 120 Hz (Butterworth, -3 dB at 120 Hz)
     # band 1: "mud" cut at 300 Hz | band 2: presence at 1.8 kHz
     # band 3: brightness (high shelf) at 2.4 kHz
