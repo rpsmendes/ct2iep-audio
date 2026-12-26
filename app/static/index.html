@@ -18,6 +18,7 @@
     <div id="engineChip" class="chip state" title="Audio engine (JACK + mod-host)">CONNECTING</div>
     <div id="abChip" class="chip warn" hidden title="A/B: every plugin is out of the path">BYPASS</div>
     <div id="toneChip" class="chip warn" hidden title="Test tone: the chain is not going to the radio">TONE</div>
+    <div id="loopChip" class="chip warn" hidden title="The recorded phrase is playing instead of the microphone">LOOP</div>
     <div id="clipChip" class="chip prot" hidden title="Clipping at the card input or at the output to the radio">CLIP</div>
   </div>
   <div class="hctl">
@@ -64,6 +65,25 @@
       <div id="strip" class="strip" aria-label="Blocks in signal order"></div>
       <p class="hint">The signal goes through the blocks in number order. Drag a block by its <span class="kbd">⋮⋮</span>
         handle to change the order (or ◀ ▶ in its panel). The ⏻ button switches a block on/off.</p>
+    </div>
+
+    <div class="card box" id="spCard">
+      <div class="box-head"><strong>Spectrum</strong><span class="muted">what each adjustment does to your voice</span>
+        <span class="box-right"><button id="spToggle" class="ghost" aria-controls="spBody">Hide</button></span></div>
+      <div id="spBody" class="sp-body">
+        <div id="spOff" class="note warn" hidden>The spectrum is not available: rebuild the image and restart <code>audio-engine</code>.</div>
+        <div class="sp-phrase">
+          <button id="phRec">● Record a phrase</button>
+          <button id="phLoop" aria-pressed="false">↻ Loop the phrase</button>
+          <a id="phGet" class="small" href="/api/phrase.wav" download hidden>Download</a>
+          <span class="muted small">Loop a recorded phrase instead of the microphone to adjust without talking. It also goes to the radio if you transmit.</span>
+        </div>
+        <div class="graph"><svg id="spSvg" class="graph-svg" role="img" aria-label="Spectrum sent to the radio"></svg>
+          <div class="graph-foot"><div class="legend"><span class="lg lg-out">To the radio (average)</span><span class="lg lg-ref">Reference</span><span class="lg lg-mic">Microphone (same loudness)</span></div></div></div>
+        <div class="sp-zones-head small"><span>Change against the reference (dB) · <span id="spRefTxt" class="muted"></span></span>
+          <button id="spPin" class="ghost">Pin current as reference</button></div>
+        <div id="spZones" class="sp-zones"></div>
+      </div>
     </div>
 
     <div id="panel" class="card panel"></div>
@@ -142,10 +162,12 @@
 <div id="toast" class="toast" hidden></div>
 <script src="/static/app.js"></script>
 <script src="/static/chain-edit.js"></script>
+<script src="/static/bands.js"></script>
 <script src="/static/graph.js"></script>
 <script src="/static/plugins.js"></script>
 <script src="/static/card.js"></script>
 <script src="/static/levels.js"></script>
 <script src="/static/screen.js"></script>
+<script src="/static/spectrum.js"></script>
 </body>
 </html>

@@ -31,6 +31,7 @@ services:
     expose:
       - "5555"            # mod-host commands (compose internal network only)
       - "5556"            # feedback (meters)
+      - "5557"            # live spectrum and phrase loop
 
   audio-web:
     <<: *image

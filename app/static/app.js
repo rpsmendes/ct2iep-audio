@@ -6,7 +6,7 @@ const UI = {
   chain: null,            // view returned by /api/chain
   selected: null,         // id of the selected block
   fine: false,            // fine adjustment on (useful on touch screens)
-  hooks: { panel: [], param: [], chain: [], stripTail: [], panelActions: [], meters: [], levels: [], tone: [] },
+  hooks: { panel: [], param: [], chain: [], stripTail: [], panelActions: [], meters: [], levels: [], tone: [], spectrum: [], average: [], phrase: [], open: [] },
   tabs: {},               // name -> { onShow }
 };
 let ws = null;
@@ -183,7 +183,7 @@ function connectWS() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   ws.onmessage = ev => handle(JSON.parse(ev.data));
   ws.onclose = () => { setStatus(false, "no connection to the server"); setTimeout(connectWS, 2000); };
-  ws.onopen = () => loadChain();
+  ws.onopen = () => { loadChain(); UI.hooks.open.forEach(f => f()); };
 }
 function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
@@ -210,6 +210,8 @@ function handle(m) {
     case "meters": updateMeters(m.values); UI.hooks.meters.forEach(f => f(m.values)); break;
     case "levels": UI.hooks.levels.forEach(f => f(m.levels)); break;
     case "tone": UI.hooks.tone.forEach(f => f(m.tone)); break;
+    case "spectrum": UI.hooks.spectrum.forEach(f => f(m.s)); break;
+    case "phrase": UI.hooks.phrase.forEach(f => f(m.phrase)); break;
     case "error": toast("Error: " + m.message, 4000, true); break;
   }
 }
@@ -232,7 +234,7 @@ function chainSummary() {
 // ---------- chain ----------
 function applyChain(v) {
   UI.chain = v;
-  if (!UI.selected || !blockById(UI.selected)) UI.selected = v.blocks[0]?.id || null;
+  if (!UI.selected || !blockById(UI.selected)) UI.selected = blockById("eq")?.id || v.blocks[0]?.id || null;   // the tone is what is adjusted most
   setStatus(v.online, v.online ? "engine running" : "audio engine stopped");
   renderStrip(); renderPanel();
   UI.hooks.chain.forEach(f => f(v));
@@ -314,14 +316,16 @@ function renderPanel() {
   UI.hooks.panel.forEach(f => f(b, p));
 
   const byS = Object.fromEntries(b.controls.map(c => [c.symbol, c]));
+  const banded = renderBands(b, p);            // multi-band plugins: one card per band (bands.js)
+  const mainSyms = b.main.filter(s => byS[s] && !banded?.has(s));
   const main = el("div", "grid");
-  for (const s of b.main) if (byS[s]) main.append(makeControl(b, byS[s]));
-  if (!b.main.length) main.append(el("div", "muted", "No main parameters defined: see Advanced."));
-  p.append(main);
+  for (const s of mainSyms) main.append(makeControl(b, byS[s]));
+  if (!b.main.length && !banded) main.append(el("div", "muted", "No main parameters defined: see Advanced."));
+  if (main.childElementCount) p.append(main);
 
-  const rest = b.controls.filter(c => !b.main.includes(c.symbol));
+  const rest = b.controls.filter(c => !mainSyms.includes(c.symbol) && !banded?.has(c.symbol));
   if (rest.length) {
-    const det = el("details", "adv"); det.append(el("summary", null, `Advanced (${rest.length} parameters)`));
+    const det = el("details", "adv"); det.append(el("summary", null, banded ? "General settings" : `Advanced (${rest.length} parameters)`));
     const g = el("div", "grid"); det.append(g);
     det.addEventListener("toggle", () => { if (det.open && !g.childElementCount) for (const c of rest) g.append(makeControl(b, c)); });
     p.append(det);

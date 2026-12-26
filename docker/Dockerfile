@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG MOD_HOST_REF=master
 RUN git clone --depth 1 --branch ${MOD_HOST_REF} https://github.com/mod-audio/mod-host.git /src/mod-host \
     && make -C /src/mod-host -j"$(nproc)"
+# spectrum tap + phrase loop for the web UI (engine/spectrum.c)
+COPY engine/spectrum.c /src/spectrum.c
+RUN gcc -O2 -Wall -o /src/ct2iep-spectrum /src/spectrum.c $(pkg-config --cflags --libs jack fftw3f) -lm
 
 # ---------- 2) build the RNNoise noise suppression LV2 (optional) ----------
 # werman/noise-suppression-for-voice (GPL-3.0, RNNoise model), LV2 mono only.
@@ -53,6 +56,7 @@ RUN echo "jackd2 jackd/tweak_rt_limits boolean false" | debconf-set-selections \
 
 COPY --from=build /src/mod-host/mod-host /usr/local/bin/mod-host
 COPY --from=build /src/mod-host/*.so /usr/local/lib/mod-host/
+COPY --from=build /src/ct2iep-spectrum /usr/local/bin/ct2iep-spectrum
 # RNNoise LV2 bundle (empty if its build failed)
 COPY --from=rnnoise /out/ /usr/local/lib/lv2/
 
@@ -60,11 +64,12 @@ COPY docker/engine.sh /usr/local/bin/engine.sh
 COPY app /app
 # Build-time checks (fail here rather than at startup):
 #  - jack_lsp comes from jack-example-tools (engine.sh uses it to wait for JACK)
-#  - mod-host has no missing libraries
+#  - mod-host and the spectrum tap have no missing libraries
 #  - python3-lilv loads "liblilv-0.so", which Debian only ships in liblilv-dev
 RUN chmod +x /usr/local/bin/engine.sh \
     && command -v jack_lsp \
     && ! ldd /usr/local/bin/mod-host | grep "not found" \
+    && ! ldd /usr/local/bin/ct2iep-spectrum | grep "not found" \
     && ! ldd /usr/local/lib/lv2/*/*.so 2>/dev/null | grep "not found" \
     && python3 -c "import jack" \
     && python3 -c "import numpy, lilv; w = lilv.World(); w.load_all(); print(len(w.get_all_plugins()), 'plugins LV2')"

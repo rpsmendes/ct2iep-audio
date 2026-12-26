@@ -169,6 +169,22 @@ ct2iep-station, port 7080).
   The chain is mono and goes to both channels of each output. If the radio adds
   both channels of its USB input, **Left channel only** lowers the level by
   about 6 dB.
+- **Spectrum** (Chain tab): what goes to the radio (average of the last seconds
+  of speech), against the microphone and against a **reference**, with the
+  change in dB for each voice zone: Bass, Body, Low mids, Mids, Clarity,
+  Presence, Air. The reference is taken by itself when you start adjusting
+  ("before your last adjustment"), or pin one to compare several steps.
+  *Record a phrase* (up to 12 s, from the card input) and *Loop the phrase*
+  repeat the same speech instead of the microphone, so you can adjust without
+  talking and see exactly what each change does. While it loops (header chip
+  **LOOP**) the phrase is also what is transmitted if you key the radio; it
+  stops when the page is closed or after 15 minutes. *Download* gives the
+  recording (`data/engine/phrase.wav`). The analysis is a small JACK client in
+  the engine (`engine/spectrum.c`), idle unless a browser shows the card.
+- **Parametric EQ and multiband compressor**: one card per band, in frequency
+  order, with its main controls together (the rest under *More*). In the EQ,
+  drag the numbers on the graph (frequency and gain; wheel = width; double
+  click = 0 dB), switch a band off to compare, remove it or add another.
 - **Test tone** (under the Output trim): replaces the chain's audio, before the
   Output trim, with a tone at the same −1 dBFS peak as the chain's limiter
   (header chip **TONE**; it switches itself off after 60 s and never keys the
@@ -240,20 +256,16 @@ ct2iep-station, port 7080).
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
-  | Preset | Character | Bass (80–160 Hz) | Mid (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
+  | Preset | Character | Body (160–200 Hz) | Mids (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
   |---|---|---|---|---|
-  | Broadcast Deep | fullest low end, round, lightly compressed | +3…6 dB | +1.5 / +3.5 dB | +6 dB |
-  | Broadcast Punch | clearest, firmest compression: DX, QRM | +1…4 dB | +3 / +5 dB | +8 dB |
-  | Broadcast Warm | most natural, almost no compression | +2…5 dB | +1 / +2.5 dB | +5 dB |
+  | Broadcast Deep | fullest: deep bass and warm body | +7…9 dB | +0.5 / +3 dB | +5 dB |
+  | Broadcast Punch | warm body, strongest presence, firmest compression: DX, QRM | +6…7 dB | +1.5 / +4 dB | +6…7 dB |
+  | Broadcast Warm | softest, almost no compression | +7…8 dB | 0 / +2 dB | +4 dB |
 
   The figures are the output against the **natural voice** at 1 m (relative to
   315–800 Hz), measured on recorded speech through the published response of the
-  **FDUCE SL40 and the proximity effect at 3–4 cm**. A natural voice falls about
-  10 dB from 500 Hz to 3 kHz, so the transmitted spectrum comes out nearly flat.
-  Tone is set by the EQ block; for a quick trim use *Makeup <160 Hz* (bass) and
-  *Makeup 160–800 Hz* (body) of the multiband. Some vowels have few mids by
-  nature ("oh" has almost nothing between 1 and 2 kHz): judge the balance on
-  running speech, not on one sustained vowel.
+  **FDUCE SL40 and the proximity effect at 3–4 cm**. Your voice and distance are
+  different: finish the tone with the EQ and the Spectrum card (below).
 
   | Bandwidth | FTDX-101D | Square SDR (Zeus) |
   |---|---|---|

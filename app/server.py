@@ -33,6 +33,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 MODHOST_HOST = os.environ.get("MODHOST_HOST", "127.0.0.1")
 MODHOST_PORT = int(os.environ.get("MODHOST_PORT", "5555"))
 FEEDBACK_PORT = int(os.environ.get("MODHOST_FEEDBACK_PORT", "5556"))
+SPECTRUM_PORT = int(os.environ.get("SPECTRUM_PORT", "5557"))
 CHAIN_FILE = Path(os.environ.get("CHAIN_FILE", "/config/chain.yaml"))
 PRESETS_FILE = Path(os.environ.get("PRESETS_FILE", "") or CHAIN_FILE.with_name("presets.yaml"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
@@ -313,7 +314,7 @@ def chain_view(app):
             "levels": dict(app["rt"]["levels"], available=bool(app["engine"].trims) or not app["engine"].online,
                            min_db=TRIM_MIN_DB, max_db=TRIM_MAX_DB),
             "io": {"inputs": f.inputs, "outputs": f.outputs}, "tone": tone_view(app),
-            "preset": st.get("preset"),
+            "phrase": spectrum_view(app), "preset": st.get("preset"),
             "blocks": [block_view(app, b) for b in st["blocks"]]}
 
 
@@ -593,11 +594,17 @@ class Engine:
         f: Factory = self.app["factory"]
         src = f.inputs[:1]
         links = set()
+        if self.app["rt"]["spectrum"]["online"]:
+            links |= {(s, "spectrum:rec") for s in src}
+            if self.app["rt"]["loop"]:
+                src = ["spectrum:loop"]         # the recorded phrase instead of the microphone
         if "in" in self.trims:
             i = self.trims["in"]
             for s in src:
                 links.add((s, f"effect_{i}:in_l"))
             src = [f"effect_{i}:out_l"]
+        if self.app["rt"]["spectrum"]["online"]:
+            links |= {(s, "spectrum:mic") for s in src}
         for b in self.app["rt"]["state"]["blocks"]:
             i = self.inst.get(b["id"])
             if i is None or not self.wanted(b):
@@ -616,11 +623,15 @@ class Engine:
             i = self.trims["out"]
             for s in src:
                 links.add((s, f"effect_{i}:in_l"))
+            if self.app["rt"]["spectrum"]["online"]:
+                links.add((f"effect_{i}:out_l", "spectrum:out"))
             # L -> first port, R -> second (R muted with "left channel only")
             for card, dev in self.app["rt"]["outputs"]:
                 for n, o in enumerate(output_ports(self.app, card, dev)):
                     links.add((f"effect_{i}:{'out_l' if n % 2 == 0 else 'out_r'}", o))
             return links
+        if self.app["rt"]["spectrum"]["online"]:
+            links |= {(s, "spectrum:out") for s in src}
         for card, dev in self.app["rt"]["outputs"]:
             for s in src:
                 for o in output_ports(self.app, card, dev):
@@ -634,7 +645,7 @@ class Engine:
             await self.cmd(f'disconnect "{a}" "{b}"', quiet=True)
         for a, b in sorted(new - self.links):
             # bridge ports may not exist yet: keep_bridges() retries them
-            await self.cmd(f'connect "{a}" "{b}"', quiet=b.startswith("out_"))
+            await self.cmd(f'connect "{a}" "{b}"', quiet=b.startswith(("out_", "spectrum:")))
         self.links = new
 
     async def keep_bridges(self):
@@ -729,9 +740,9 @@ def schedule_save(app):
     app["rt"]["save_handle"] = asyncio.get_running_loop().call_later(1.0, save_state, app)
 
 
-async def broadcast(app, msg, exclude=None):
+async def broadcast(app, msg, exclude=None, only=None):
     data = json.dumps(msg)
-    for ws in list(app["sockets"]):
+    for ws in list(app["sockets"] if only is None else only):
         if ws is exclude or ws.closed:
             continue
         try:
@@ -826,6 +837,118 @@ async def op_tone(app, mode):
                              "timer": asyncio.create_task(auto_off())}
     log.info("test tone %s on (%d s)", mode, TONE_SECONDS)
     await broadcast(app, {"type": "tone", "tone": tone_view(app)})
+
+
+# ----------------------------------------------------------------------------
+# Live spectrum and phrase loop (engine/spectrum.c, JACK client "spectrum")
+# ----------------------------------------------------------------------------
+# The backend is connected to it only while a browser is watching, so it costs
+# nothing the rest of the time. A phrase recorded from the card input can be
+# repeated instead of the microphone: every pass is the same speech, so what
+# changes in the spectrum is what the adjustment did. Loop off by itself when
+# the last browser leaves, the tap goes away or after LOOP_MAX_S.
+LOOP_MAX_S = 900
+
+
+def spectrum_view(app):
+    s = app["rt"]["spectrum"]
+    return {"available": s["online"], "loop": app["rt"]["loop"], "len": s["len"]}
+
+
+def phrase_file():
+    return engine_dir() / "phrase.wav"
+
+
+async def spectrum_send(app, line):
+    w = app["rt"]["spectrum"]["writer"]
+    if not w:
+        raise RuntimeError("the spectrum tap is not running (rebuild the image and restart audio-engine)")
+    w.write(line.encode() + b"\n")
+    await w.drain()
+
+
+async def op_loop(app, on):
+    on = bool(on)
+    if on and not app["rt"]["spectrum"]["len"]:
+        raise RuntimeError("record a phrase first")
+    timer = app["rt"].pop("loop_timer", None)
+    if timer:
+        timer.cancel()
+    if on:
+        await spectrum_send(app, "loop 1")
+        app["rt"]["loop_timer"] = asyncio.get_running_loop().call_later(
+            LOOP_MAX_S, lambda: asyncio.ensure_future(op_loop(app, False)))
+    changed, app["rt"]["loop"] = app["rt"]["loop"] != on, on
+    async with app["rt"]["oplock"]:
+        if changed and app["engine"].online:
+            await app["engine"].rewire()             # back to the mic first, then stop the player
+    if not on and app["rt"]["spectrum"]["writer"]:
+        await spectrum_send(app, "loop 0")
+    await broadcast(app, {"type": "phrase", "phrase": spectrum_view(app)})
+
+
+async def op_phrase(app, m):
+    act = m.get("action")
+    if act == "record":
+        await op_loop(app, False)
+        await spectrum_send(app, f"rec {max(2, min(30, int(m.get('seconds', 10))))}")
+    elif act == "stop":
+        await spectrum_send(app, "stop")
+    elif act == "loop":
+        await op_loop(app, m.get("on"))
+
+
+def spectrum_wanted(app):
+    """Somebody has the Spectrum card on screen, or the loop is playing."""
+    return bool(app["watchers"] or (app["rt"]["loop"] and app["sockets"]))
+
+
+async def spectrum_task(app):
+    st = app["rt"]["spectrum"]
+    while True:
+        await asyncio.sleep(1)
+        if not spectrum_wanted(app):
+            continue
+        w = None
+        try:
+            r, w = await asyncio.wait_for(asyncio.open_connection(MODHOST_HOST, SPECTRUM_PORT), 3)
+            st["writer"], st["online"] = w, True
+            if app["engine"].online:
+                async with app["rt"]["oplock"]:
+                    await app["engine"].rewire()
+            await broadcast(app, {"type": "phrase", "phrase": spectrum_view(app)})
+            idle = 0
+            while idle < 50:                         # ~5 s with nobody watching: let go
+                m = json.loads(await asyncio.wait_for(r.readline(), 5))
+                idle = 0 if spectrum_wanted(app) else idle + 1
+                if m["len"] != st["len"] and m["rec"] < 0:
+                    st["len"] = m["len"]
+                    await broadcast(app, {"type": "phrase", "phrase": spectrum_view(app)})
+                await broadcast(app, {"type": "spectrum", "s": m}, only=app["watchers"])
+        except (OSError, ValueError, asyncio.TimeoutError) as e:
+            log.debug("spectrum tap: %r", e)
+        finally:
+            if w:
+                w.close()
+            if st["online"]:
+                st.update(writer=None, online=False)
+                try:
+                    await op_loop(app, False)
+                    if app["engine"].online:
+                        async with app["rt"]["oplock"]:
+                            await app["engine"].rewire()
+                    await broadcast(app, {"type": "phrase", "phrase": spectrum_view(app)})
+                except Exception as e:  # noqa: BLE001
+                    log.debug("spectrum tap: %r", e)
+        await asyncio.sleep(2)
+
+
+async def h_phrase(request):
+    f = phrase_file()
+    if not f.exists():
+        return err("no phrase recorded yet", 404)
+    return web.FileResponse(f, headers={"Content-Type": "audio/wav", "Cache-Control": "no-store",
+                                        "Content-Disposition": 'attachment; filename="ct2iep-mic-phrase.wav"'})
 
 
 async def op_bypass(app, bid, value):
@@ -1365,6 +1488,10 @@ async def h_ws(request):
                     await broadcast(app, {"type": "levels", "levels": app["rt"]["levels"]}, exclude=ws)
                 elif t == "tone":
                     await op_tone(app, m.get("mode"))
+                elif t == "watch":                   # Spectrum card on screen or not
+                    (app["watchers"].add if m.get("on") else app["watchers"].discard)(ws)
+                elif t == "phrase":
+                    await op_phrase(app, m)
                 elif t == "chain_bypass":
                     await op_bypass(app, None, m["value"])
                     await broadcast(app, m, exclude=ws)
@@ -1374,6 +1501,7 @@ async def h_ws(request):
                 await ws.send_str(json.dumps({"type": "error", "message": str(e)}))
     finally:
         app["sockets"].discard(ws)
+        app["watchers"].discard(ws)
     return ws
 
 
@@ -1383,7 +1511,8 @@ async def on_startup(app):
     # with mod-host while it loads the chain at startup.
     app["tasks"] = [asyncio.create_task(app["engine"].run()),
                     asyncio.create_task(meter_ticker(app)),
-                    asyncio.create_task(bridge_keeper(app))]
+                    asyncio.create_task(bridge_keeper(app)),
+                    asyncio.create_task(spectrum_task(app))]
 
 
 async def on_shutdown(app):
@@ -1408,9 +1537,11 @@ def make_app():
             saved = json.loads(sf.read_text())
         except ValueError:
             log.warning("invalid state.json, using the factory chain")
-    app["rt"] = {"oplock": asyncio.Lock()}
+    app["rt"] = {"oplock": asyncio.Lock(), "loop": False,
+                 "spectrum": {"writer": None, "online": False, "len": 0}}
     app["rt"]["state"] = normalize_state(app, saved)
     app["sockets"] = set()
+    app["watchers"] = set()           # browsers with the Spectrum card on screen
     app["rt"]["outputs"] = load_outputs()
     app["rt"]["levels"] = load_levels()
     app["engine"] = Engine(app)
@@ -1436,6 +1567,7 @@ def make_app():
     r.add_get("/api/packages", h_packages)
     r.add_post("/api/packages/install", h_package_install)
     r.add_post("/api/packages/remove", h_package_remove)
+    r.add_get("/api/phrase.wav", h_phrase)
     r.add_get("/ws", h_ws)
     r.add_static("/static", STATIC_DIR)
     app.on_startup.append(on_startup)

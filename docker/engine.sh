@@ -57,6 +57,18 @@ start_modhost() {
     echo "[engine] mod-host listening on 5555/5556"
 }
 
+# Live spectrum and phrase loop for the UI (engine/spectrum.c). Optional: if it
+# is missing or dies the audio goes on without it (it is retried every 10 s).
+SPEC_PID=""; SPEC_TRY=0
+keep_spectrum() {
+    command -v ct2iep-spectrum >/dev/null || return 0
+    [ -n "$SPEC_PID" ] && kill -0 "$SPEC_PID" 2>/dev/null && return 0
+    [ $(($(date +%s) - SPEC_TRY)) -lt 10 ] && return 0
+    SPEC_TRY=$(date +%s)
+    ct2iep-spectrum 5557 "$ENGINE_DIR/phrase.wav" &
+    SPEC_PID=$!
+}
+
 mtime() { stat -c %Y "$1" 2>/dev/null || echo 0; }
 
 # Output bridges: one zita-j2a per "CARD DEVICE" line of outputs.txt that is
@@ -129,5 +141,6 @@ while :; do
         start_modhost
     fi
     sync_bridges || true
+    keep_spectrum || true
     sleep 2
 done

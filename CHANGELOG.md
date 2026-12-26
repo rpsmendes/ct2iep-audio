@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Spectrum card** (Chain tab): live and averaged spectrum sent to the radio,
+  against the microphone and a reference (automatic: before the last
+  adjustment, or pinned), with the change in dB per voice zone.
+- **Phrase loop**: record a phrase and repeat it instead of the microphone, to
+  adjust without talking and compare with the same speech; downloadable.
+  Header chip LOOP. New JACK client `engine/spectrum.c` (built in the image,
+  port 5557 on the internal network); if it is missing or dies the TX audio is
+  not affected.
+- **EQ editor by band**: numbered handles to drag on the graph and one card per
+  band, named after its voice zone; on/off, remove and add bands. The multiband
+  compressor has the same cards. The graph covers 45 Hz - 8 kHz, with the
+  spectrum to the radio in the background.
 - The chain remembers the preset it came from: after leaving and reopening
   the app (or a restart) the preset list shows it again instead of
   "— preset —", and the header shows "(modified)" once blocks, order or
@@ -70,15 +82,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filters (in the image / installed from the UI) and pages of 20/50/100.
 
 ### Changed
-- **Broadcast SSB presets re-equalized (all nine)**: more midrange, less bass,
-  less compression. The previous curves were a "smile" (Punch 4 kHz: +13…18 dB
-  at 80–160 Hz and +7…10 dB at 2–2.5 kHz over the natural voice, 0 dB from 400
-  to 1250 Hz). Now the EQ sets the tone against the natural voice (nearly flat
-  transmitted spectrum), the multiband compressor is light (1.5:1–2.5:1) with
-  equal makeups, the leveler's detector ignores the bass, the Bass Enhancer is
-  gone from Deep and Warm, and the exciter's notch is beyond the low-pass in
-  Punch too (it cut 3.15 kHz). At the same peak level the intelligibility bands
-  are 2–9 dB louder. Presets saved by the user are not changed.
+- **Broadcast SSB presets re-equalized (all nine)**: a warm body at 125-250 Hz
+  with a full midrange and clear presence. The original curves were a "smile"
+  (Punch 4 kHz: +13…18 dB at 80–160 Hz and +7…10 dB at 2–2.5 kHz over the
+  natural voice, 0 dB from 400 to 1250 Hz); a first correction, nearly flat,
+  was clear but lost the warmth. The EQ sets the tone, the multiband compressor
+  is light (1.5:1–2.5:1) with equal makeups, the leveler's detector ignores the
+  bass, the Bass Enhancer is gone from Deep and Warm, and the exciter's notch
+  is beyond the low-pass in Punch too. Presets saved by the user are not changed.
+- The EQ is the block selected when the app opens.
 - **Noise suppression (RNNoise) is now on by default in every built-in
   preset, with the gate off** (the gate stays in the chain to compare). Added
   to the six older presets as the first block. If the plugin is not in the
