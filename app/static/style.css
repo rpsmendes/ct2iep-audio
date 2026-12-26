@@ -356,6 +356,27 @@ dialog.ask .ask-row { display: flex; justify-content: flex-end; gap: 8px; }
 .g-h text { fill: var(--accent); font: 700 11px var(--mono); pointer-events: none; }
 .g-h.sel circle:not(.g-hit) { fill: var(--accent); }
 .g-h.sel text { fill: #15171b; }
+.band-note { margin: 0 0 6px; }
+/* one or two cards: use the width, controls side by side */
+.bands.few { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.bands.few .band { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 18px; align-content: start; }
+.bands.few .band > :not(.ctl) { grid-column: 1 / -1; }
+.grid + .range-map { margin-top: 14px; }
+.band-gr { display: flex; align-items: center; gap: 8px; font-size: 11px; margin-bottom: 4px; }
+.band-gr .bar { flex: 1; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; display: flex; justify-content: flex-end; }
+.band-gr .fill { width: 0; background: var(--gr); }
+.band-gr .val { font-family: var(--mono); min-width: 52px; text-align: right; }
+/* range map: where on the spectrum a block works */
+.r-area rect { fill: var(--accent); opacity: .1; }
+.r-area.sel rect { opacity: .22; }
+.r-area .r-gr { fill: var(--gr); opacity: .55; }
+.r-area text { fill: var(--accent); font: 700 12px var(--mono); }
+.r-edge { cursor: ew-resize; touch-action: none; }
+.r-edge line { stroke: var(--accent); stroke-width: 2; }
+.r-edge .r-hit { fill: transparent; }
+.r-edge .r-grip { fill: #15171b; stroke: var(--accent); stroke-width: 2; }
+.r-dip { stroke: var(--gr); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.r-dip-label { fill: var(--gr); font: 10px system-ui, sans-serif; }
 .g-live { fill: rgba(139, 146, 163, .16); }
 
 /* spectrum card */

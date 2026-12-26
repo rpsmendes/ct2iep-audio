@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   band, named after its voice zone; on/off, remove and add bands. The multiband
   compressor has the same cards. The graph covers 45 Hz - 8 kHz, with the
   spectrum to the radio in the background.
+- **Controls by frequency range in the other plugins** too: a map with the voice
+  zones, the spectrum and draggable frequencies, and one card per range.
+  Covers the multiband dynamics (LSP and Calf; band names, live gain reduction,
+  split / remove bands on LSP), exciter, de-esser, bass enhancer, saturator,
+  reverb, the detector of the LSP compressor and gate, and, with a marker per
+  frequency, any plugin with controls in Hz. The high-pass and low-pass blocks
+  have a handle on their graph. Presets and sound are not changed.
 - The chain remembers the preset it came from: after leaving and reopening
   the app (or a restart) the preset list shows it again instead of
   "— preset —", and the header shows "(modified)" once blocks, order or
