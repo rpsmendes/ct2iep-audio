@@ -316,16 +316,20 @@ function renderPanel() {
   UI.hooks.panel.forEach(f => f(b, p));
 
   const byS = Object.fromEntries(b.controls.map(c => [c.symbol, c]));
-  const banded = renderBands(b, p);            // multi-band plugins: one card per band (bands.js)
+  const bands = renderBands(b, p);             // several bands: one card per band (bands.js)
+  const range = bands ? null : rangesOf(b);    // one frequency range: map and card (ranges.js)
+  if (range && !range.after) renderRanges(b, p, range);
+  const banded = bands || range?.symbols;
   const mainSyms = b.main.filter(s => byS[s] && !banded?.has(s));
   const main = el("div", "grid");
   for (const s of mainSyms) main.append(makeControl(b, byS[s]));
   if (!b.main.length && !banded) main.append(el("div", "muted", "No main parameters defined: see Advanced."));
   if (main.childElementCount) p.append(main);
+  if (range?.after) renderRanges(b, p, range);
 
   const rest = b.controls.filter(c => !mainSyms.includes(c.symbol) && !banded?.has(c.symbol));
   if (rest.length) {
-    const det = el("details", "adv"); det.append(el("summary", null, banded ? "General settings" : `Advanced (${rest.length} parameters)`));
+    const det = el("details", "adv"); det.append(el("summary", null, bands ? "General settings" : `Advanced (${rest.length} parameters)`));
     const g = el("div", "grid"); det.append(g);
     det.addEventListener("toggle", () => { if (det.open && !g.childElementCount) for (const c of rest) g.append(makeControl(b, c)); });
     p.append(det);

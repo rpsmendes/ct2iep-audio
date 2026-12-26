@@ -112,18 +112,18 @@ function drawLive(svg) {
 }
 UI.hooks.average.push(a => { G.live = a?.out || null; const s = document.querySelector("#panel .graph svg"); if (s) drawLive(s); });
 
-// One numbered handle per EQ band: drag = frequency and gain, wheel = width, double click = 0 dB
-function handlePos(b, n) {
-  const t = b.params[`ft_${n}`], f = b.params[`f_${n}`], g = isCut(t) ? 0 : db(b.params[`g_${n}`] || 1e-3);
+// One numbered handle per EQ band (or for a single filter): drag = frequency and gain, wheel = width, double click = 0 dB
+function handlePos(b, x) {
+  const f = bval(b, x, "f"), g = isCut(b, x) ? 0 : db(bval(b, x, "g") || 1e-3);
   return [gx(Math.min(G.fmax, Math.max(G.fmin, f))), gy(Math.min(G.ymax, Math.max(G.ymin, g)))];
 }
-function placeHandle(h, b) { const [x, y] = handlePos(b, +h.dataset.n); h.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`); }
+function placeHandle(h, b) { const [x, y] = handlePos(b, h.band); h.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`); }
 function drawHandles(svg) {
   const b = blockById(UI.selected), info = b && bandsOf(b);
   if (!info || info.kind !== "eq") return;
   activeBands(b, info).forEach((x, i) => {
-    if (!bandOn(b, "eq", x.n)) return;
-    const h = sv("g", { class: "g-h" + (UI.band === x.n ? " sel" : "") }); h.dataset.n = x.n;
+    if (!bandOn(b, info, x)) return;
+    const h = sv("g", { class: "g-h" + (UI.band === x.n ? " sel" : "") }); h.dataset.n = x.n; h.band = x;
     h.append(sv("circle", { r: 18, class: "g-hit" }), sv("circle", { r: 10 }));
     const t = sv("text", { y: 4, "text-anchor": "middle" }); t.textContent = i + 1; h.append(t);
     placeHandle(h, b); svg.append(h);
@@ -131,7 +131,7 @@ function drawHandles(svg) {
       if (e.button) return;
       e.preventDefault(); e.stopPropagation(); selectBand(x.n);
       h.setPointerCapture(e.pointerId); UI.busy = (UI.busy || 0) + 1;
-      const r = svg.getBoundingClientRect(), [x0, y0] = handlePos(b, x.n);
+      const r = svg.getBoundingClientRect(), [x0, y0] = handlePos(b, x);
       G.drag = { px: e.clientX, py: e.clientY, x0, y0, kx: G.W / r.width, ky: G.H / r.height, moved: false };
     });
     h.addEventListener("pointermove", e => {
@@ -143,14 +143,14 @@ function drawHandles(svg) {
       d.moved = true;
       const f = G.fmin * Math.pow(G.fmax / G.fmin, (d.x0 + dx - G.padL) / (G.W - G.padL - G.padR));
       const fr = Math.min(G.fmax, Math.max(G.fmin, f));
-      setParam(b, `f_${x.n}`, +fr.toPrecision(3));
-      if (!isCut(b.params[`ft_${x.n}`])) {
+      setParam(b, x.c.f.symbol, +fr.toPrecision(3));
+      if (!isCut(b, x)) {
         const g = G.ymax - (d.y0 + dy - G.padT) / (G.H - G.padT - G.padB) * (G.ymax - G.ymin);
-        setParam(b, `g_${x.n}`, undb(Math.round(Math.min(G.ymax, Math.max(G.ymin, g)) * 10) / 10));
+        setParam(b, x.c.g.symbol, undb(Math.round(Math.min(G.ymax, Math.max(G.ymin, g)) * 10) / 10));
       }
       placeHandle(h, b);
       const c = document.querySelector("#panel .graph .readout");
-      if (c) c.textContent = `${i + 1}: ${fmt({ unit: "Hz" }, b.params[`f_${x.n}`])}` + (isCut(b.params[`ft_${x.n}`]) ? "" : ` · ${fmt({ unit: "G" }, b.params[`g_${x.n}`])}`);
+      if (c) c.textContent = `${i + 1}: ${fmt({ unit: "Hz" }, bval(b, x, "f"))}` + (isCut(b, x) ? "" : ` · ${fmt({ unit: "G" }, bval(b, x, "g"))}`);
     });
     const end = () => {
       if (!G.drag) return;
@@ -159,12 +159,12 @@ function drawHandles(svg) {
       if (!UI.busy) flushDeferred();
     };
     h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
-    h.addEventListener("dblclick", () => { if (!isCut(b.params[`ft_${x.n}`])) setParam(b, `g_${x.n}`, 1); });
+    h.addEventListener("dblclick", () => { if (!isCut(b, x)) setParam(b, x.c.g.symbol, 1); });
     h.addEventListener("wheel", e => {
-      if (isCut(b.params[`ft_${x.n}`])) return;
+      if (isCut(b, x)) return;
       e.preventDefault(); selectBand(x.n);
-      const q = b.params[`q_${x.n}`] || 0.3;
-      setParam(b, `q_${x.n}`, +Math.min(20, Math.max(0.2, q * (e.deltaY < 0 ? 1.1 : 1 / 1.1))).toFixed(2));
+      const q = bval(b, x, "q") || 0.3;
+      setParam(b, x.c.q.symbol, +Math.min(20, Math.max(0.2, q * (e.deltaY < 0 ? 1.1 : 1 / 1.1))).toFixed(2));
     }, { passive: false });
   });
 }
@@ -190,7 +190,9 @@ function scheduleGraph(ms = 120) { clearTimeout(G.timer); G.timer = setTimeout(r
 UI.hooks.panel.push((b, panel) => {
   if (b.graph) {
     const box = graphShell(b);
-    if (bandsOf(b)?.kind !== "eq") box.querySelector(".readout").textContent = "Hover over the graph to read values";
+    const info = bandsOf(b);
+    if (info?.kind !== "eq") box.querySelector(".readout").textContent = "Hover over the graph to read values";
+    else if (info.single && isCut(b, info.bands[0])) box.querySelector(".readout").textContent = "Drag the number to move the frequency";
     panel.append(box);
     drawGrid(box.querySelector("svg"));
     if (G.data && G.data.blockId === b.id) drawCurves(box, G.data);
@@ -201,8 +203,7 @@ UI.hooks.panel.push((b, panel) => {
 });
 // any change in an EQ/filter changes the total; so does bypass (b null = bypass all)
 UI.hooks.param.push((b, sym) => {
-  const h = !G.drag && b && b.id === UI.selected && /^[fg]_(\d+)$/.exec(sym || "");
-  if (h) { const e = document.querySelector(`#panel .g-h[data-n="${h[1]}"]`); if (e) placeHandle(e, b); }
+  if (!G.drag && b && b.id === UI.selected && /^[fg](_\d+)?$/.test(sym || "")) document.querySelectorAll("#panel .g-h").forEach(h => { if (h.band) placeHandle(h, b); });
   const sel = blockById(UI.selected);
   if (sel && sel.graph && (!b || b.graph)) scheduleGraph();
 });

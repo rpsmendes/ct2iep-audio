@@ -181,10 +181,24 @@ ct2iep-station, port 7080).
   stops when the page is closed or after 15 minutes. *Download* gives the
   recording (`data/engine/phrase.wav`). The analysis is a small JACK client in
   the engine (`engine/spectrum.c`), idle unless a browser shows the card.
-- **Parametric EQ and multiband compressor**: one card per band, in frequency
-  order, with its main controls together (the rest under *More*). In the EQ,
-  drag the numbers on the graph (frequency and gain; wheel = width; double
-  click = 0 dB), switch a band off to compare, remove it or add another.
+- **Controls grouped by frequency range**, with the same voice zones as the
+  Spectrum card. One card per band or range, with its main controls together
+  (the rest under *More*):
+  - *Parametric EQ and filters* (high-pass, low-pass): drag the numbers on the
+    graph (frequency and gain; wheel = width; double click = 0 dB). In the EQ,
+    switch a band off to compare, remove it or add another.
+  - *Multiband compressor*, gate, expander and limiter (LSP and Calf): a map of
+    the bands with the spectrum behind; drag the lines between them. Each card
+    shows its live gain reduction where the block has band meters. On the LSP
+    ones, ✕ removes a band and *Split a band* adds one.
+  - *Exciter, de-esser, bass enhancer, saturation, reverb*: the map shows the
+    range each one works on (and the dip the exciter makes), with handles.
+  - *Compressor, leveler and gate* (LSP): the map shows what their **detector**
+    listens to, e.g. "above 180 Hz". It does not filter the voice.
+  - Other plugins with controls in Hz get a marker and a card for each one.
+
+  Blocks that work on the whole signal (limiter, phase rotator, noise
+  suppression) have no ranges and keep the plain list of controls.
 - **Test tone** (under the Output trim): replaces the chain's audio, before the
   Output trim, with a tone at the same −1 dBFS peak as the chain's limiter
   (header chip **TONE**; it switches itself off after 60 s and never keys the
