@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **The station's look and themes.** The UI loads ct2iep-station's `theme.css` / `theme.js` from
+  the shell (same address, default port): same colours, header and status chips as every other
+  page of the station, and the theme chosen there (Graphite, Night, Day, Navy; `?theme=` and the
+  shell's messages). The header is the station's (`TX AUDIO` title, hidden inside the shell)
+  instead of "CT2IEP TX Audio". `style.css` uses theme variables only; its own values are the
+  fallback when the shell is not there. The unused `data-theme="light"` rule is gone.
+
 ### Added
 - **eSSB 4 kHz (FTDX-101D + Square SDR)** preset, made from a recording of the
   FDUCE SL40X instead of a mic model: fundamental at 80–100 Hz kept, 3–4 kHz as
