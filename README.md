@@ -156,6 +156,16 @@ output to the radio clips; *Keep screen on* and *Full screen* work as in
 ct2iep-amp (keep screen on needs HTTPS on Android: open it through
 ct2iep-station, port 7080).
 
+### Look: the station theme
+
+The UI takes its colours, header and status chips from **ct2iep-station** (`theme.css` and
+`theme.js`, loaded from `https://<same address>/`, the shell's default port), so it looks like
+every other page of the station and follows the theme chosen there (Graphite, Night, Day, Navy:
+⚙ Settings → This device → Theme; the shell passes it as `?theme=` and on every change). Inside
+the shell the title is left out (the shell's top bar names the page). Without the shell the UI
+keeps the colours of `style.css`, which are the Graphite theme; `style.css` uses the theme's
+variables only, with the Graphite value as fallback.
+
 ### Chain
 - **Input trim / Output trim** (top of the tab): fixed gain stages before and
   after the chain (−36 to +12 dB), with peak meters before and after each trim
