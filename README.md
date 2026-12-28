@@ -270,6 +270,16 @@ ct2iep-station, port 7080).
   limiter at −1 dBFS (2× oversampled). Latency about 60 ms.
   Needs the LSP, Calf and x42 plugins of the image.
 
+  **eSSB 4 kHz (FTDX-101D + Square SDR)** is the one to start with: a single
+  preset for both radios, made from the measured signal of the FDUCE SL40X with
+  a deep voice (fundamental at 81–96 Hz). Full bass, clean low mids, 3–4 kHz as
+  loud as the mids, and real density (2–8 dB of compression per band). Its block
+  **FTDX-101D correction** is **off for the Square SDR and on for the FTDX-101D**:
+  even in TTBF that radio loses about 8 dB at 100 Hz and 10 dB at 3.6 kHz
+  ([K6JRF](https://www.k6jrf.com/FTdx101_ttbf_Analysis.html)), and the block gives
+  part of it back. It has no exciter: in a 4 kHz channel its harmonics fall above
+  the low-pass, so the brightness comes from the EQ and the fast top band.
+
   | Preset | Character | Body (80–125 Hz) | 200 Hz | Mids (1 / 1.6 kHz) | Presence (2.5–3.1 kHz) |
   |---|---|---|---|---|---|
   | Broadcast Deep | fullest: deep, round bass | +7…10 dB | +1.5 dB | +1.5 / +2.5 dB | +5 dB |

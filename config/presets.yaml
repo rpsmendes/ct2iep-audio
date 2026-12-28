@@ -71,14 +71,33 @@
 #   Punch     +4..7     +3   +0.5    -2..0    +1.5   +4     +7     +6.5
 #   Warm      +5..8     +4   +1.5  -0.5..+1   +0.5   +2     +4.5   +4
 # The body sits on the fundamental of a deep male voice (100-125 Hz) and is
-# back to the natural voice by 200 Hz. Below ~90 Hz such a voice has nothing to
-# boost (only rumble and plosives), and a boost at 160-300 Hz sounds muddy with
+# back to the natural voice by 200 Hz. A boost at 160-300 Hz sounds muddy with
 # a close mic, masks the bands above it and uses peak power: weights for speech
 # intelligibility (ANSI S3.5) are ~0.01 there against ~0.09 at 1.6-2.5 kHz.
 # Earlier versions: +13..18 dB at 80-160 Hz (boomy and hollow, no midrange),
 # nearly flat (clear, but no body), +6..9 dB at 160-200 Hz (muddy).
 # Receivers with a normal SSB filter (from 200-300 Hz) do not reproduce this
 # body at all; it is heard on wide filters.
+# The nine Deep / Punch / Warm presets assume a mic model and a voice at 100-120 Hz.
+#
+# eSSB 4 kHz is made from a recording instead (phrase loop, SL40X, fundamental at
+# 81-96 Hz, peaks at -19 dBFS), which showed what the model had missed:
+#  - the bell at 110 Hz cut that fundamental, and the thresholds were too high
+#    for that level: 0-2 dB of compression, a thin and peaky sound;
+#  - 1-4 kHz is 9-15 dB below the mids at the mic, more than the EQ gave back;
+#  - with a 4 kHz channel the Calf Exciter adds no harmonics inside it (above its
+#    3.1 kHz scope they start at 6.2 kHz), and the low-pass at 3.9 kHz took the
+#    last third of an octave. The brightness now comes from the voice itself: EQ at
+#    3-4 kHz plus a fast top band in the multiband compressor.
+# Its output, dB re the 315-800 Hz average (1/3 octave, levels, not differences):
+#               80    100   160   250   500   1000  2000  2500  3150  3800 Hz
+#   mic        +15    +13   +6    +8    +1.5   -9    -14   -8    -11   -14
+#   Warm 4k    +11    +7    +2    +5    +1.5   -5    -7    -1    -5    -13.5
+#   eSSB 4k    +10.5  +9    +5    +2    +1.5   -1    -4    -0.5   0    -1.5
+# References: WZ5Q's starting points (+4 dB at 90 Hz, cuts at 160-520 Hz and
+# 1.8 kHz, +4 dB at 3.2 kHz, +8 dB at 4 kHz), NU9N (EQ before a compressor that
+# holds bass and mids by ~5 dB and is fastest on the highs), K6JRF (flat from
+# 50 Hz to 4 kHz with the mids slightly lower; FTDX101 TTBF response).
 # Latency of the whole chain: about 60 ms (look-aheads and filters).
 # The level to the radio is then set with the Output trim (Chain tab), until
 # the radio's ALC barely moves on voice peaks. Radio: speech processor, TX EQ
@@ -378,6 +397,64 @@ presets:
           ft_3: 0
       - id: limiter
         params: { th: "-6dB" }
+
+  - name: eSSB 4 kHz (FTDX-101D + Square SDR)
+    group: Broadcast SSB
+    mode: eSSB 4 kHz
+    radio: >-
+      Square SDR (Zeus): TX filter 50-4000 Hz, block "FTDX-101D correction" OFF.
+      FTDX-101D: TX BPF SEL = TTBF, same block ON. Speech processor, TX EQ and
+      (Zeus) leveler / compressor / CFC off; set the level with the Output trim
+      until the ALC barely moves.
+    description: >-
+      One balanced, round and present voice for both radios. Made from the
+      measured signal of the FDUCE SL40X with a deep voice (fundamental at
+      81-96 Hz): full bass at 80-100 Hz, clean at 250-400 Hz, mids forward and
+      3-4 kHz as loud as the mids. Denser than the other Broadcast presets.
+    blocks:
+      - { <<: *bc_hpf, params: { ft: 1, fm: 2, s: 3, mode: 0, f: 60 } }
+      - *bc_nr
+      - { <<: *bc_gate, bypass: true }
+      - *bc_phase
+      - { <<: *bc_agc, params: { scm: 1, scr: 30, sla: 5, al: "-54dB", cr: 3, kn: "-12dB",
+          at: 10, rt: 800, mk: "29dB", shpm: 2, shpf: 180 } }
+      - id: eq
+        params: { mode: 0,
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 88, g_0: "-0.5dB", q_0: 1.3,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 170, g_1: "1.5dB", q_1: 1.4,
+            ft_2: 1, fm_2: 0, s_2: 0, f_2: 265, g_2: "-7dB", q_2: 1.4,
+            ft_3: 1, fm_3: 0, s_3: 0, f_3: 450, g_3: "-0.5dB", q_3: 1,
+            ft_4: 1, fm_4: 0, s_4: 0, f_4: 1000, g_4: "4.5dB", q_4: 0.9,
+            ft_5: 1, fm_5: 0, s_5: 0, f_5: 1800, g_5: "3.5dB", q_5: 1.2,
+            ft_6: 1, fm_6: 0, s_6: 0, f_6: 2550, g_6: "-10dB", q_6: 2.6,
+            ft_7: 1, fm_7: 0, s_7: 0, f_7: 3650, g_7: "18dB", q_7: 1.2 }
+      - <<: *bc_mbc
+        params: { mode: 1, envb: 0, cbe_1: 0, cbe_2: 1, sf_2: 140, cbe_3: 0,
+            cbe_4: 1, sf_4: 700, cbe_5: 0, cbe_6: 1, sf_6: 2300, cbe_7: 0, g_in: "0dB", g_out: "0dB",
+            al_0: "-28dB", cr_0: 3, at_0: 20, rt_0: 180, mk_0: "6dB", kn_0: "-9dB",
+            ce_0: 1, scm_0: 1, cm_0: 0, sla_0: 5,
+            al_2: "-28dB", cr_2: 2.5, at_2: 10, rt_2: 150, mk_2: "6dB", kn_2: "-9dB",
+            ce_2: 1, scm_2: 1, cm_2: 0, sla_2: 5,
+            al_4: "-32dB", cr_4: 2.5, at_4: 6, rt_4: 110, mk_4: "6dB", kn_4: "-9dB",
+            ce_4: 1, scm_4: 1, cm_4: 0, sla_4: 5,
+            al_6: "-36dB", cr_6: 3, at_6: 1.5, rt_6: 50, mk_6: "8dB", kn_6: "-9dB",
+            ce_6: 1, scm_6: 1, cm_6: 0, sla_6: 5 }
+        info: "4-band compressor: gives the voice its density. The bass band keeps the fundamental steady; the top band (above 2.3 kHz) is fast and also holds the s sounds, so there is no de-esser. The GR meters should show 2-8 dB on voice; if they hardly move, raise the microphone gain on the card."
+        labels: {}
+        meters: [{ symbol: rlm_0, label: "<140", kind: gr }, { symbol: rlm_2, label: "140-700", kind: gr },
+                 { symbol: rlm_4, label: "0.7-2.3k", kind: gr }, { symbol: rlm_6, label: ">2.3k", kind: gr }]
+      - id: radio
+        name: FTDX-101D correction
+        uri: http://lsp-plug.in/plugins/lv2/para_equalizer_x8_mono
+        bypass: true
+        info: "Switch it ON for the FTDX-101D and OFF for the Square SDR. Even in TTBF that radio loses about 8 dB at 100 Hz, 7 dB at 3.4 kHz and 10 dB at 3.6 kHz (measured by KJ7E, published by K6JRF); this gives part of it back before the limiter."
+        params: { mode: 0, g_out: "-2.5dB",
+            ft_0: 1, fm_0: 0, s_0: 0, f_0: 90, g_0: "5dB", q_0: 0.9,
+            ft_1: 1, fm_1: 0, s_1: 0, f_1: 3700, g_1: "9dB", q_1: 2.2 }
+      - id: lpf
+        params: { f: 4150, s: 4 }
+      - id: limiter
+        params: { g_in: "3dB", th: "-1dB", lk: 5, ovs: 12 }
 
   - name: Broadcast Deep 3 kHz
     group: Broadcast SSB
