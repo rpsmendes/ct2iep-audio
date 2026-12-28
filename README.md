@@ -162,7 +162,9 @@ The UI takes its colours, header and status chips from **ct2iep-station** (`them
 `theme.js`, loaded from `https://<same address>/`, the shell's default port), so it looks like
 every other page of the station and follows the theme chosen there (Graphite, Night, Day, Navy:
 ⚙ Settings → This device → Theme; the shell passes it as `?theme=` and on every change). Inside
-the shell the title is left out (the shell's top bar names the page). Without the shell the UI
+the shell the title is left out (the shell's top bar names the page), the header is one row of
+chips and tabs in the station's header style, and Keep screen on / Full screen (class
+`standalone-only`, the shell already has them) are hidden. Without the shell the UI
 keeps the colours of `style.css`, which are the Graphite theme; `style.css` uses the theme's
 variables only, with the Graphite value as fallback.
 
