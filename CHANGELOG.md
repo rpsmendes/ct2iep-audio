@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **eSSB 4 kHz (FTDX-101D + Square SDR)** preset, made from a recording of the
+  FDUCE SL40X instead of a mic model: fundamental at 80–100 Hz kept, 3–4 kHz as
+  loud as the mids (was 13 dB lower), thresholds set for the real mic level
+  (about 6 dB more average level at the same peak). A bypassed block, "FTDX-101D
+  correction", makes up for part of that radio's TTBF roll-off.
 - **Spectrum card** (Chain tab): live and averaged spectrum sent to the radio,
   against the microphone and a reference (automatic: before the last
   adjustment, or pinned), with the change in dB per voice zone.
