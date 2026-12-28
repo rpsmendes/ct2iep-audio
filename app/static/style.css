@@ -258,7 +258,7 @@ code { font-family: var(--mono); font-size: 12px; }
 @media (max-width: 700px) {
   main { padding: 10px; }
   header { gap: 8px; padding-left: 12px; padding-right: 12px; }
-  .hctl { width: 100%; margin-left: 0; }
+  html:not(.embedded) .hctl { width: 100%; margin-left: 0; }   /* inside the shell: one row */
   .hctl nav { margin-left: auto; padding-left: 0; border-left: 0; }
   .card { padding: 10px 12px; margin-bottom: 12px; }
   .box-head > .muted { font-size: 12px; }

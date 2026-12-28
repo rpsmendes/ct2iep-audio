@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- **Header like every other station page.** Inside the shell the header is one row of chips
+  and tabs, the same size and type as the Rotator, Tuner and Station map: the tabs and
+  buttons take the theme's header style, and Keep screen on and Full screen are left out there (the shell
+  already does them; they stay when the page is opened on its own). `style.css?v=2` so
+  browsers fetch the new file.
 - **The station's look and themes.** The UI loads ct2iep-station's `theme.css` / `theme.js` from
   the shell (same address, default port): same colours, header and status chips as every other
   page of the station, and the theme chosen there (Graphite, Night, Day, Navy; `?theme=` and the
