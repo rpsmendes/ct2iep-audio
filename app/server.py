@@ -357,9 +357,16 @@ def save_outputs(outs):
 # a bridge). Shown in the UI unless ZEUS_TCI_URL is set empty in .env.
 ZEUS_TCI_URL = os.environ.get("ZEUS_TCI_URL", "ws://zeus:40001").strip()
 VIRTUAL_OUTPUTS = [
-    {"card": "ZEUS", "device": 0, "label": "Zeus · Square SDR (TCI)",
-     "sub": f"TX audio to Zeus over TCI ({ZEUS_TCI_URL}), used whenever Zeus is in TX"}
+    {"card": "ZEUS", "device": 0, "label": "Square SDR", "via": "TCI",
+     "sub": f"Zeus over TCI ({ZEUS_TCI_URL}), used whenever Zeus is in TX"}
 ] if ZEUS_TCI_URL else []
+# Virtual output "WF9700 0": TX audio to the IC-9700 through its wfweb over the
+# LAN (app/wfweb_tx.py). Hidden when IC9700_WFWEB_URL is set empty in .env.
+IC9700_WFWEB_URL = os.environ.get("IC9700_WFWEB_URL", "https://192.168.1.187:3030").strip()
+if IC9700_WFWEB_URL:
+    VIRTUAL_OUTPUTS.append(
+        {"card": "WF9700", "device": 0, "label": "IC-9700", "via": "LAN",
+         "sub": f"wfweb over LAN ({IC9700_WFWEB_URL}); keep the microphone off in wfweb"})
 
 
 def bridge_name(card, dev):
@@ -388,6 +395,70 @@ def bridge_status():
     except OSError:
         pass
     return st
+
+
+# Names of the outputs. A radio's USB codec only says "USB Audio CODEC", but its
+# USB hub (inside the radio) also holds the CAT serial chip, which tells them
+# apart: Icom puts the model in its serial number ("IC-7300 0201..."), Yaesu uses
+# a CP2105 (here the FTDX-101D). A name typed in the UI wins over the detected
+# one (data/output_names.json, "CARD,DEVICE": name).
+SYS_SOUND = Path(os.environ.get("SYS_SOUND", "/sys/class/sound"))
+ICOM_MODEL = re.compile(r"\bIC-?(\d{3,4}\w{0,3})\b", re.I)
+
+
+def usb_radio(index):
+    """Model of the radio whose USB hub holds sound card <index>, or ""."""
+    def attr(d, n):
+        try:
+            return (d / n).read_text(errors="replace").strip()
+        except OSError:
+            return ""
+    try:
+        codec = (SYS_SOUND / f"card{index}" / "device").resolve(strict=True).parent
+        hub = codec.parent
+        # only a real hub, not the PC's root hub (usbN), where everything is a neighbour
+        if not (codec / "idVendor").exists() or not (hub / "idVendor").exists() or hub.name.startswith("usb"):
+            return ""
+        near = [d for d in hub.iterdir() if d != codec and (d / "idVendor").exists()]
+    except OSError:
+        return ""
+    for d in near:
+        m = ICOM_MODEL.search(f"{attr(d, 'serial')} {attr(d, 'product')}")
+        if m:
+            return f"IC-{m.group(1).upper()}"
+    if any((attr(d, "idVendor"), attr(d, "idProduct")) == ("10c4", "ea70") for d in near):
+        return "FTDX-101D"
+    return ""
+
+
+def detected_name(card, dev, dev_name):
+    """Readable name of a playback device, without the user's own names."""
+    radio = usb_radio(card["index"])
+    if not radio:
+        m = re.fullmatch(r"IC-?(\d{3,4}\w{0,3})", card["id"], re.I)   # card already named after the radio
+        radio = f"IC-{m.group(1).upper()}" if m else ""
+    if radio:
+        return radio
+    if card["id"].startswith(("PCH", "HDMI")) or card["name"].startswith("HDA "):
+        m = re.search(r"HDMI \d+", dev_name)
+        return f"Mini PC {m.group(0)}" if m else "Mini PC audio jack"
+    name = f"{card['name']} sound card"
+    return name if len(card["playback"]) < 2 else f"{name} ({dev_name})"
+
+
+def load_names():
+    try:
+        d = json.loads((DATA_DIR / "output_names.json").read_text())
+        return {str(k): str(v) for k, v in d.items()} if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_names(names):
+    f = DATA_DIR / "output_names.json"
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(names, indent=1, ensure_ascii=False))
+    tmp.replace(f)
 
 
 # ----------------------------------------------------------------------------
@@ -1364,6 +1435,9 @@ async def h_preset_delete(request):
 
 async def h_cards(request):
     cards, raw = await list_cards()
+    for c in cards:
+        for d in c["playback"]:
+            d["label"] = detected_name(c, d["device"], d["name"])
     return web.json_response({"cards": cards, "raw": raw, "default": MIXER_CARD})
 
 
@@ -1377,7 +1451,26 @@ async def h_outputs(request):
             b = st.get(bridge_name(c, d), {"state": "starting", "detail": ""})
             item.update(b)
         out.append(item)
-    return web.json_response({"main": MAIN_CARD, "selected": out, "virtual": VIRTUAL_OUTPUTS})
+    return web.json_response({"main": MAIN_CARD, "selected": out, "virtual": VIRTUAL_OUTPUTS,
+                              "names": load_names()})
+
+
+async def h_output_name(request):
+    """Own name for an output; empty = back to the detected one."""
+    body = await request.json()
+    c, d, name = str(body.get("card", "")), body.get("device", 0), body.get("name", "")
+    if not SAFE_CARD.match(c) or not isinstance(d, int) or not 0 <= d < 64 or not isinstance(name, str):
+        return err("invalid output")
+    name = " ".join(name.split())
+    if len(name) > 40:
+        return err("name too long (40 characters at most)")
+    names = load_names()
+    if name:
+        names[f"{c},{d}"] = name
+    else:
+        names.pop(f"{c},{d}", None)
+    save_names(names)
+    return await h_outputs(request)
 
 
 async def h_outputs_set(request):
@@ -1562,6 +1655,7 @@ def make_app():
     r.add_get("/api/cards", h_cards)
     r.add_get("/api/outputs", h_outputs)
     r.add_post("/api/outputs", h_outputs_set)
+    r.add_post("/api/outputs/name", h_output_name)
     r.add_get("/api/mixer", h_mixer)
     r.add_post("/api/mixer", h_mixer_set)
     r.add_get("/api/packages", h_packages)
