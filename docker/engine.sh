@@ -74,7 +74,8 @@ mtime() { stat -c %Y "$1" 2>/dev/null || echo 0; }
 # Output bridges: one zita-j2a per "CARD DEVICE" line of outputs.txt that is
 # not JACK's own device (AUDIO_CARD, 0). JACK client name: out_CARD_DEVICE.
 # "ZEUS 0" is virtual: app/zeus_tci.py (JACK client out_ZEUS_0) sends the audio
-# to Zeus (Square SDR) as TCI TX audio instead of a sound card.
+# to Zeus (Square SDR) as TCI TX audio instead of a sound card. "WF9700 0" is
+# virtual too: app/wfweb_tx.py sends it to the IC-9700 through its wfweb (LAN).
 running() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 sync_bridges() {
     wanted=""
@@ -97,6 +98,11 @@ sync_bridges() {
                 echo "[engine] output bridge $name -> Zeus TCI ${ZEUS_TCI_URL:-ws://zeus:40001}"
                 python3 -u /app/zeus_tci.py "$name" "$BRIDGE_DIR/$name.state" \
                     > "$BRIDGE_DIR/$name.log" 2>&1 &
+            elif [ "$card" = WF9700 ]; then
+                # virtual output: TX audio to the IC-9700 through its wfweb, see app/wfweb_tx.py
+                echo "[engine] output bridge $name -> wfweb (IC-9700)"
+                python3 -u /app/wfweb_tx.py "$name" "$BRIDGE_DIR/$name.state" \
+                    > "$BRIDGE_DIR/$name.log" 2>&1 &
             else
                 echo "[engine] output bridge $name -> hw:$card,$dev"
                 zita-j2a -j "$name" -d "hw:$card,$dev" -r "$RATE" -p 256 -n 3 -c 2 \
@@ -118,7 +124,7 @@ sync_bridges() {
     # status for the web UI
     for name in $wanted; do
         if running "$BRIDGE_DIR/$name.pid"; then
-            # the Zeus TCI client reports its own state (connected or not)
+            # the Zeus and wfweb clients report their own state (connected or not)
             echo "$name $(head -n 1 "$BRIDGE_DIR/$name.state" 2>/dev/null || echo running)"
         else echo "$name failed $(grep -v '^$' "$BRIDGE_DIR/$name.log" 2>/dev/null | tail -n 1)"; fi
     done > "$ENGINE_DIR/bridges.status.tmp" && mv "$ENGINE_DIR/bridges.status.tmp" "$ENGINE_DIR/bridges.status"
