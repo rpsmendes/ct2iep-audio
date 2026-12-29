@@ -281,7 +281,8 @@ code { font-family: var(--mono); font-size: 12px; }
 .out-row.gone { opacity: .7; }
 .out-row input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 .out-info { flex: 1; min-width: 0; }
-.out-name { font-weight: 600; }
+.out-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.out-rename { padding: 0 6px; min-height: 0; line-height: 1.5; font-size: 13px; color: var(--muted); }
 .lib-info-row { margin: 4px 2px; min-height: 16px; }
 .pager { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
 .pager:empty { display: none; }

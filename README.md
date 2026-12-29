@@ -125,7 +125,7 @@ receive the processed audio is chosen in the UI** (Card tab → *Output*).
   switched off and on again.
 
 - **Option C, Zeus (Square SDR) over TCI:** Card tab → *Output*, tick
-  *Zeus · Square SDR (TCI)*. The chain's (left channel) audio goes to Zeus as TCI
+  *Square SDR*. The chain's (left channel) audio goes to Zeus as TCI
   TX audio over the station's Docker network (`ZEUS_TCI_URL`, default
   `ws://zeus:40001`; 48 kHz mono float32, 20 ms frames), so you can transmit with
   the UA22 mic while operating Zeus from any browser. The bridge
@@ -144,6 +144,22 @@ the FTDX-101D manual.
 **PTT:** with the microphone on the UA22, the microphone's PTT no longer reaches
 the radio. Use a foot switch on the rear PTT socket, VOX, or PTT over CAT/USB
 (RTS/DTR).
+
+### IC-9700 over the LAN
+Card tab → *Output*, tick *IC-9700*. The chain's (left channel) audio goes to the
+radio through its wfweb (`IC9700_WFWEB_URL`, default `https://192.168.1.187:3030`),
+the way a browser microphone would (`app/wfweb_tx.py`, JACK client
+`out_WF9700_0`). No USB cable. Audio is sent **only while the output is ticked**.
+
+- PTT stays in wfweb: the bridge never keys the radio. Turn **VOX off** on the radio.
+- **Keep the microphone off in wfweb** (*TX AUDIO*) while the output is ticked: wfweb
+  mixes up two microphones. Untick the output to use the browser's microphone.
+- While ticked, wfweb keeps the radio's *DATA OFF MOD* on LAN and puts the previous
+  input back when you untick it, so the hand microphone does not modulate meanwhile.
+  In the DATA modes the radio uses its *DATA MOD* setting instead.
+- Level: the radio's *LAN MOD Level* (mic gain in wfweb), watching the ALC.
+- Follows wfweb's LAN sample rate (48000, 24000, 16000 or 8000 Hz).
+- wfweb's Shared Station mode (accounts) is not supported.
 
 ---
 
@@ -391,10 +407,16 @@ installing, use **+** in the Chain tab to add the new plugins.
 (detected automatically; several at once is fine). The main card is JACK's own
 device; any other one goes through a resampling bridge, with its state shown
 next to it (running / failed with the reason, e.g. card unplugged; it is
-retried every 10 s). *Zeus · Square SDR (TCI)* is not a card but a virtual
-output (TX audio to Zeus over TCI, option C above): *connected* / *not
-connected* with the reason; hidden when `ZEUS_TCI_URL=` is empty in `.env`. The choice is stored in `data/engine/outputs.txt` and is
+retried every 10 s). *Square SDR* (Zeus over TCI, option C above) and *IC-9700*
+(wfweb over the LAN) are not cards but virtual outputs: *connected* / *not
+connected* with the reason; hidden when `ZEUS_TCI_URL=` / `IC9700_WFWEB_URL=` is
+empty in `.env`. The choice is stored in `data/engine/outputs.txt` and is
 not part of presets.
+
+Outputs have readable names. A radio's USB sound card is recognised by the serial
+chip on the same USB hub (Icom: model in its serial number; CP2105: FTDX-101D). **✎**
+gives an output your own name (stored in `data/output_names.json`); type the
+detected name to go back to it. The technical name stays below.
 
 The tab also lists the audio interfaces (via `aplay -l`/`arecord -l`) and shows the ALSA
 mixer of the selected card (by default the chain's card). The UA22 has no

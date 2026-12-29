@@ -22,7 +22,7 @@
   var s = document.createElement("script"); s.src = shell + "/theme.js"; s.async = true; document.head.appendChild(s);
 })();
 </script>
-<link rel="stylesheet" href="/static/style.css?v=2">
+<link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
 <header class="page-head">
@@ -137,7 +137,7 @@
     <div id="outputs" class="outputs"></div>
     <p class="hint">The main card (<span id="mainCard"></span>) is JACK's own device. Any other device is fed
       through a resampling bridge (zita-j2a: its clock is independent, a few ms more latency). You can send to
-      several devices at once, e.g. the UA22 and the FTDX-101D USB codec.</p>
+      several devices at once. Only the ticked outputs get audio; ✎ changes the name of an output.</p>
     </div>
 
     <div class="card box">
@@ -179,7 +179,7 @@
 <script src="/static/graph.js"></script>
 <script src="/static/ranges.js"></script>
 <script src="/static/plugins.js"></script>
-<script src="/static/card.js"></script>
+<script src="/static/card.js?v=2"></script>
 <script src="/static/levels.js"></script>
 <script src="/static/screen.js"></script>
 <script src="/static/spectrum.js"></script>

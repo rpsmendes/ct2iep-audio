@@ -19,6 +19,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fallback when the shell is not there. The unused `data-theme="light"` rule is gone.
 
 ### Added
+- **IC-9700 output over the LAN** (Card tab → *Output*): sends the chain's audio to the
+  radio through its wfweb, like a browser microphone (`app/wfweb_tx.py`, JACK client
+  `out_WF9700_0`), only while ticked. Never keys the radio; reconnects by itself, state
+  shown in the UI. `IC9700_WFWEB_URL` (default `https://192.168.1.187:3030`, empty hides it).
+- **Readable output names**: the radio behind a USB sound card is detected (FTDX-101D,
+  IC-7300...), the mini PC's own outputs say so, and **✎** gives any output your own
+  name (`data/output_names.json`). *Zeus · Square SDR (TCI)* is now *Square SDR*.
 - **eSSB 4 kHz (FTDX-101D + Square SDR)** preset, made from a recording of the
   FDUCE SL40X instead of a mic model: fundamental at 80–100 Hz kept, 3–4 kHz as
   loud as the mids (was 13 dB lower), thresholds set for the real mic level
